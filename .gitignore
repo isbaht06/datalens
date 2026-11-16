@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment files and secrets (never commit these)
+.env
+.env.*
+!.env.example
+
+# Uploaded private data and generated files
+server/uploads/
+
+# Build output and logs
+dist/
+build/
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
