@@ -1,0 +1,37 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { config } from "./config/env.js";
+import apiRoutes from "./routes/index.js";
+import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
+
+// Builds the Express app. Kept separate from server.js so tests can import it.
+export function createApp() {
+  const app = express();
+
+  // Security headers. Cross-origin resource policy is relaxed so the React
+  // app on another port can read API responses and, later, download PDFs.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+
+  // CORS is NOT authentication. It is a browser rule that stops other websites
+  // from reading our API through a visitor's browser. curl, Postman and scripts
+  // ignore it completely. DataLens has no login by design (course demo).
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || origin === config.clientOrigin)
+          return callback(null, true);
+        return callback(null, false); // no CORS headers => browser blocks it
+      },
+      methods: ["GET", "POST", "DELETE", "OPTIONS"],
+    }),
+  );
+
+  app.use(express.json({ limit: "1mb" })); // file uploads use Multer later
+
+  app.use("/api", apiRoutes);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
