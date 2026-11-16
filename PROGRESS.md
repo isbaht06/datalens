@@ -63,8 +63,8 @@ Rule: a day is marked complete only after the student has run and verified it.
 - [x] Step 1: prerequisites verified (Node 24, npm 11, Git 2.52)
 - [x] Step 2: repo and root files created
 - [x] Step 3: backend runs; /api/health, /api/config and 404 envelope verified in browser; Source Control shows 17 expected files, no node_modules/.env
-- [ ] Step 3C: Git identity set, GitHub account switched, repo published
-- [ ] Step 4: backend tests (6 pass)
+- [x] Step 3C: Git identity set, GitHub account switched, repo published
+- [x] Step 4: backend tests (6 pass)
 - [ ] Step 5: frontend scaffold + Tailwind tokens
 - [ ] Step 6: frontend connected to API; error state, CORS and 5 MB checks
 - [ ] Step 7: final Day 1 commit
