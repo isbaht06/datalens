@@ -54,6 +54,8 @@ Rule: a day is marked complete only after the student has run and verified it.
 
 ## Unresolved / to do
 
+- Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which will block a PDF preview shown in an iframe from the client origin. Adjust headers on the report download route only.
+
 - Ask student for any assignment brief, rubric and deadline.
 
 ## Log
@@ -66,5 +68,5 @@ Rule: a day is marked complete only after the student has run and verified it.
 - [x] Step 3C: Git identity set, GitHub account switched, repo published
 - [x] Step 4: backend tests (6 pass)
 - [x] Step 5: frontend scaffold + Tailwind tokens
-- [ ] Step 6: frontend connected to API; error state, CORS and 5 MB checks
+- [x] Step 6: frontend connected to API; error state, CORS and 5 MB checks
 - [ ] Step 7: final Day 1 commit
