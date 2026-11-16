@@ -1,13 +1,12 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 1 – Project foundation (IN PROGRESS – not verified by student)
-Rule: a day is marked complete only after the student has run and verified it.
+**Current stage:** Day 1 complete and verified by student (2026-11-16). Day 2 not started – awaiting student go-ahead.
 
 ## Day tracker
 
 | Day | Focus                                                  | Status      |
 | --- | ------------------------------------------------------ | ----------- |
-| 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | In progress |
+| 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | Complete (verified 2026-11-16) |
 | 2   | UI shell + route skeletons                             | Not started |
 | 3   | Upload + validation (Factory Method parsers)           | Not started |
 | 4   | MongoDB Atlas, Dataset model, preview/profiling        | Not started |
@@ -55,18 +54,28 @@ Rule: a day is marked complete only after the student has run and verified it.
 ## Unresolved / to do
 
 - Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which will block a PDF preview shown in an iframe from the client origin. Adjust headers on the report download route only.
+- Day 2: replace the temporary BackendStatusPage with the real app shell.
+- Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
+- Still needed from student: assignment brief, rubric and deadline (if available).
 
 - Ask student for any assignment brief, rubric and deadline.
 
 ## Log
 
-### Day 1 – step notes (IN PROGRESS)
 
-- [x] Step 1: prerequisites verified (Node 24, npm 11, Git 2.52)
-- [x] Step 2: repo and root files created
-- [x] Step 3: backend runs; /api/health, /api/config and 404 envelope verified in browser; Source Control shows 17 expected files, no node_modules/.env
-- [x] Step 3C: Git identity set, GitHub account switched, repo published
-- [x] Step 4: backend tests (6 pass)
-- [x] Step 5: frontend scaffold + Tailwind tokens
-- [x] Step 6: frontend connected to API; error state, CORS and 5 MB checks
-- [ ] Step 7: final Day 1 commit
+### Day 1 – Project foundation – COMPLETE (verified by student 2026-11-16)
+**Built:** Express API (`GET /api/health`, `GET /api/config`), uniform success/error envelope, helmet + restricted CORS, validated env config, 404 and malformed-JSON handling; React + Vite + Tailwind v4 client with HUD design tokens; Axios service layer, `useAsyncData` hook, LoadingState/ErrorState components, temporary BackendStatusPage showing live API values.
+**Verified by student:**
+- [x] Backend starts and prints port, client origin and upload limit
+- [x] /api/health, /api/config and the 404 envelope return the expected JSON in the browser
+- [x] `npm test` (server): 6 pass, 0 fail
+- [x] Client shows live "Backend connected" data from the API
+- [x] Stopping the server shows "Backend unavailable"; Retry recovers
+- [x] MAX_UPLOAD_MB=8 changed the UI to 8 MB; reverted to 5
+- [x] CORS: allowed origin gets the header, other origin does not (CORS is not authentication – D8)
+- [x] `npm run lint` (client) clean
+- [x] Commits pushed to the student's private GitHub repo with own identity; no `.env` or `node_modules` committed
+**Versions recorded:** Node 24.14.0, npm 11.9.0, Express 5.3.0, cors 2.8.6, helmet 8.3.0, dotenv 18.0.10, supertest 7.3.2, Vite 8.3.8.
+**Deviations:** dotenv loaded with `quiet: true`; `node --watch` used instead of nodemon; `.env` is not watched, so restart the server after editing it.
+**Known issues:** none open for Day 1.
+**Next:** Day 2 – UI shell and route skeletons (branch `day-02-ui-shell`).
