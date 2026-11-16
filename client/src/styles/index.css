@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* DataLens design tokens.
+   Each --color- becomes utilities like bg-primary, text-ink, border-line. */
+@theme {
+  --color-app-bg: #f7f9fc;
+  --color-surface: #ffffff;
+  --color-primary: #2563eb;
+  --color-primary-soft: #eaf2ff;
+  --color-ink: #172033;
+  --color-muted: #7b8495;
+  --color-line: #e8edf5;
+  --color-success: #16a36a;
+  --color-warning: #f2b544;
+  --color-danger: #ef5350;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --shadow-card: 0 1px 2px rgb(23 32 51 / 0.04), 0 6px 20px rgb(23 32 51 / 0.06);
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  body {
+    @apply bg-app-bg text-ink font-sans antialiased;
+  }
+}
