@@ -36,6 +36,8 @@
 - D8: CORS is NOT authentication. It is a browser rule that stops other websites from reading our API through a visitor's browser. curl, Postman and scripts ignore it. DataLens has no login by design, so anyone who can reach the server can call the API; this is acceptable for a local course demo only.
 - D9: Project folder is C:\dev\datalens (outside OneDrive-synced folders). Folders are created with New-Item -ItemType Directory -Force.
 - D10: Git/GitHub workflow: private repo `datalens` on the student's own GitHub account; commit author is the student's own name/email (repo-local git config). Day 1 commits go directly to `main`. From Day 2: one branch per day (`day-NN-topic`), small commits with prefixes (feat/fix/docs/test/chore), merged to `main` by Pull Request after the student verifies; tag `day-NN-complete` only after verification.
+- D11: Route naming. Dataset pages are `/datasets/:id/analysis`, `/datasets/:id/explorer` and `/datasets/:id/assistant` (`explorer`, not `explore` as written in architecture section 9). Sidebar entry routes `/analysis`, `/explorer` and `/assistant` hold no page logic: they navigate to the matching dataset page when a dataset is selected, otherwise show a dataset-selection/empty state. One implementation per page, no duplicates.
+- D12: Day 2 shell has no topbar search until Day 4 (needs the datasets API), no Settings/bell/avatar/Upgrade. Sidebar footer shows a live API status from /api/health. Landing page is static marketing copy only and sits outside the dashboard shell.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
