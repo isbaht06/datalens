@@ -1,25 +1,25 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 1 complete and verified by student (2026-11-16). Day 2 not started – awaiting student go-ahead.
+**Current stage:** Day 2 – Application layout (IN PROGRESS, branch day-02-ui-shell). Day 1 complete and tagged day-01-complete.
 
 ## Day tracker
 
-| Day | Focus                                                  | Status      |
-| --- | ------------------------------------------------------ | ----------- |
+| Day | Focus                                                  | Status                         |
+| --- | ------------------------------------------------------ | ------------------------------ |
 | 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | Complete (verified 2026-11-16) |
-| 2   | UI shell + route skeletons                             | Not started |
-| 3   | Upload + validation (Factory Method parsers)           | Not started |
-| 4   | MongoDB Atlas, Dataset model, preview/profiling        | Not started |
-| 5   | Statistics (Strategy pattern begins)                   | Not started |
-| 6   | Missing/duplicates/outliers                            | Not started |
-| 7   | Patterns/trends/charts (+ chart download)              | Not started |
-| 8   | Data Explorer                                          | Not started |
-| 9   | Gemini backend                                         | Not started |
-| 10  | Assistant UI + chat persistence                        | Not started |
-| 11  | PDF reports (Decorator pattern)                        | Not started |
-| 12  | History, deletion, activity                            | Not started |
-| 13  | E2E testing, security, UML update                      | Not started |
-| 14  | Docs, demo, viva notes                                 | Not started |
+| 2   | UI shell + route skeletons                             | In progress                    |
+| 3   | Upload + validation (Factory Method parsers)           | Not started                    |
+| 4   | MongoDB Atlas, Dataset model, preview/profiling        | Not started                    |
+| 5   | Statistics (Strategy pattern begins)                   | Not started                    |
+| 6   | Missing/duplicates/outliers                            | Not started                    |
+| 7   | Patterns/trends/charts (+ chart download)              | Not started                    |
+| 8   | Data Explorer                                          | Not started                    |
+| 9   | Gemini backend                                         | Not started                    |
+| 10  | Assistant UI + chat persistence                        | Not started                    |
+| 11  | PDF reports (Decorator pattern)                        | Not started                    |
+| 12  | History, deletion, activity                            | Not started                    |
+| 13  | E2E testing, security, UML update                      | Not started                    |
+| 14  | Docs, demo, viva notes                                 | Not started                    |
 
 ## Decisions log
 
@@ -53,7 +53,8 @@
 
 ## Unresolved / to do
 
-- Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which will block a PDF preview shown in an iframe from the client origin. Adjust headers on the report download route only.
+- Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which may block an iframe PDF preview from the client origin. FIRST test the chosen preview method (iframe, object or blob URL) with the current headers; only then adjust headers, and only on the report download route.
+
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
 - Still needed from student: assignment brief, rubric and deadline (if available).
@@ -62,10 +63,20 @@
 
 ## Log
 
+### Day 2 – Application layout (IN PROGRESS)
+
+- [x] Step 1: branch day-02-ui-shell, react-router-dom installed
+- [ ] Step 2: reusable primitives (Button, Card, PageHeader, EmptyState)
+- [ ] Step 3: Sidebar + Topbar + responsive drawer
+- [ ] Step 4: routes and page skeletons for all eight sections
+- [ ] Step 5: Landing page (static marketing copy)
+- [ ] Step 6: responsive/keyboard/lint checks, Pull Request, merge, tag day-02-complete
 
 ### Day 1 – Project foundation – COMPLETE (verified by student 2026-11-16)
+
 **Built:** Express API (`GET /api/health`, `GET /api/config`), uniform success/error envelope, helmet + restricted CORS, validated env config, 404 and malformed-JSON handling; React + Vite + Tailwind v4 client with HUD design tokens; Axios service layer, `useAsyncData` hook, LoadingState/ErrorState components, temporary BackendStatusPage showing live API values.
 **Verified by student:**
+
 - [x] Backend starts and prints port, client origin and upload limit
 - [x] /api/health, /api/config and the 404 envelope return the expected JSON in the browser
 - [x] `npm test` (server): 6 pass, 0 fail
@@ -75,7 +86,7 @@
 - [x] CORS: allowed origin gets the header, other origin does not (CORS is not authentication – D8)
 - [x] `npm run lint` (client) clean
 - [x] Commits pushed to the student's private GitHub repo with own identity; no `.env` or `node_modules` committed
-**Versions recorded:** Node 24.14.0, npm 11.9.0, Express 5.3.0, cors 2.8.6, helmet 8.3.0, dotenv 18.0.10, supertest 7.3.2, Vite 8.3.8.
-**Deviations:** dotenv loaded with `quiet: true`; `node --watch` used instead of nodemon; `.env` is not watched, so restart the server after editing it.
-**Known issues:** none open for Day 1.
-**Next:** Day 2 – UI shell and route skeletons (branch `day-02-ui-shell`).
+      **Versions recorded:** Node 24.14.0, npm 11.9.0, Express 5.3.0, cors 2.8.6, helmet 8.3.0, dotenv 18.0.10, supertest 7.3.2, Vite 8.3.8.
+      **Deviations:** dotenv loaded with `quiet: true`; `node --watch` used instead of nodemon; `.env` is not watched, so restart the server after editing it.
+      **Known issues:** none open for Day 1.
+      **Next:** Day 2 – UI shell and route skeletons (branch `day-02-ui-shell`).
