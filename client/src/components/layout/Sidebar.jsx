@@ -36,6 +36,7 @@ export default function Sidebar({ id, open, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Close navigation"
+          data-autofocus
           className="rounded-lg p-1.5 text-muted hover:bg-primary-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
         >
           <X className="h-5 w-5" aria-hidden="true" />

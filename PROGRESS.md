@@ -70,6 +70,7 @@
 - [x] Step 1: branch day-02-ui-shell, react-router-dom installed
 - [x] Step 2: reusable primitives (Button, Card, PageHeader, EmptyState)
 - [x] Step 3: Sidebar + Topbar + responsive drawer
+- [x] Step 3b: mobile drawer keyboard focus trap and focus return; API-status offline check verified
 - [ ] Step 4: routes and page skeletons for all eight sections
 - [ ] Step 5: Landing page (static marketing copy)
 - [ ] Step 6: responsive/keyboard/lint checks, Pull Request, merge, tag day-02-complete
