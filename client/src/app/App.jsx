@@ -1,5 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/layout/AppLayout";
+import LandingPage from "../pages/LandingPage";
 import DashboardPage from "../pages/DashboardPage";
 import UploadPage from "../pages/UploadPage";
 import DatasetsPage from "../pages/DatasetsPage";
@@ -18,8 +19,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* The landing page is built in Step 5; until then "/" opens the dashboard. */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        {/* Landing page: outside the app shell. */}
+        <Route path="/" element={<LandingPage />} />
 
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />

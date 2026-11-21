@@ -38,6 +38,7 @@
 - D10: Git/GitHub workflow: private repo `datalens` on the student's own GitHub account; commit author is the student's own name/email (repo-local git config). Day 1 commits go directly to `main`. From Day 2: one branch per day (`day-NN-topic`), small commits with prefixes (feat/fix/docs/test/chore), merged to `main` by Pull Request after the student verifies; tag `day-NN-complete` only after verification.
 - D11: Route naming. Dataset pages are `/datasets/:id/analysis`, `/datasets/:id/explorer` and `/datasets/:id/assistant` (`explorer`, not `explore` as written in architecture section 9). Sidebar entry routes `/analysis`, `/explorer` and `/assistant` hold no page logic: they navigate to the matching dataset page when a dataset is selected, otherwise show a dataset-selection/empty state. One implementation per page, no duplicates.
 - D12: Day 2 shell has no topbar search until Day 4 (needs the datasets API), no Settings/bell/avatar/Upgrade. Sidebar footer shows a live API status from /api/health. Landing page is static marketing copy only and sits outside the dashboard shell.
+- D13: Landing/marketing copy must map to the nine FRs only (no sharing, no accuracy or analytics claims, "AI" used only for the assistant). The shared Button is inert while `loading` or `disabled`: links render as a disabled button and cannot navigate.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -58,8 +59,7 @@
 - Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which may block an iframe PDF preview from the client origin. FIRST test the chosen preview method (iframe, object or blob URL) with the current headers; only then adjust headers, and only on the report download route.
 - Day 12 acceptance: `ComingSoon` must not be imported anywhere in client/src (search "ComingSoon" returns only its own file, then delete the file).
 - Day 4: set the active dataset ID when a real dataset opens (`utils/activeDataset.js` needs set/clear functions), clear it if the dataset no longer exists, and make the entry routes' "My Datasets" button lead to a real dataset list.
-- Step 5: "/" currently redirects to /dashboard; replace with the landing page (outside the app shell).
-- Day 13: set a document title per page (accessibility).
+- Day 13 accessibility: HUD token `muted` (#7B8495) has only about 3.7:1 contrast on white and about 3.2:1 on soft blue. Check body-size muted text against WCAG AA and darken where needed, without changing the approved look.
 
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
@@ -76,7 +76,7 @@
 - [x] Step 3: Sidebar + Topbar + responsive drawer
 - [x] Step 3b: mobile drawer keyboard focus trap and focus return; API-status offline check verified
 - [x] Step 4: routes and page skeletons for all eight sections
-- [ ] Step 5: Landing page (static marketing copy)
+- [x] Step 5: Landing page (static marketing copy)
 - [ ] Step 6: responsive/keyboard/lint checks, Pull Request, merge, tag day-02-complete
 
 ### Day 1 – Project foundation – COMPLETE (verified by student 2026-11-16)
