@@ -1,13 +1,13 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 2 – Application layout (IN PROGRESS, branch day-02-ui-shell). Day 1 complete and tagged day-01-complete.
+**Current stage:** Day 2 complete and verified by student (2026-11-21). Day 3 not started.
 
 ## Day tracker
 
 | Day | Focus                                                  | Status                         |
 | --- | ------------------------------------------------------ | ------------------------------ |
 | 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | Complete (verified 2026-11-16) |
-| 2   | UI shell + route skeletons                             | In progress                    |
+| 2   | UI shell + route skeletons                             | Complete (verified 2026-11-21) |
 | 3   | Upload + validation (Factory Method parsers)           | Not started                    |
 | 4   | MongoDB Atlas, Dataset model, preview/profiling        | Not started                    |
 | 5   | Statistics (Strategy pattern begins)                   | Not started                    |
@@ -69,15 +69,22 @@
 
 ## Log
 
-### Day 2 – Application layout (IN PROGRESS)
+### Day 2 – Application layout – COMPLETE (verified - 2026-11-21)
 
-- [x] Step 1: branch day-02-ui-shell, react-router-dom installed
-- [x] Step 2: reusable primitives (Button, Card, PageHeader, EmptyState)
-- [x] Step 3: Sidebar + Topbar + responsive drawer
-- [x] Step 3b: mobile drawer keyboard focus trap and focus return; API-status offline check verified
-- [x] Step 4: routes and page skeletons for all eight sections
-- [x] Step 5: Landing page (static marketing copy)
-- [ ] Step 6: responsive/keyboard/lint checks, Pull Request, merge, tag day-02-complete
+**Built:** shared UI components (Button, Card, PageHeader, EmptyState, ComingSoon); responsive app shell (Sidebar, Topbar, AppLayout) with mobile drawer, focus trap and focus return, skip link and live API status; full route table with 11 page files; sidebar entry routes (/analysis, /explorer, /assistant) that forward to /datasets/:id/<section> using a stored active dataset ID, otherwise show "No dataset selected"; 404 page; landing page outside the shell (static copy aligned to the nine FRs, no metrics).
+**Verified by student:**
+
+- [x] Sidebar/topbar render; active item highlights correctly for all URL patterns
+- [x] Mobile drawer: overlay, Esc, X and nav-click close it; focus moves in and returns to the menu button; resizing to desktop closes it
+- [x] API status dot goes red when the backend stops and recovers
+- [x] All routes load their own page; /nope and unknown dataset sub-paths show Page Not Found
+- [x] Entry routes show No Dataset Selected, and redirect when a dataset ID is stored; Back button does not loop
+- [x] Temporary pages removed (TempPage, BackendStatusPage, component preview)
+- [x] Landing page desktop and mobile; all links work; Button is inert while loading/disabled
+- [x] `npm run lint` clean; `npm run build` succeeds; server tests 6 pass
+      **Deviations:** `/explorer` used instead of `/explore` (D11); no topbar search until Day 4 (D12); ComingSoon placeholders are temporary.
+      **Known issues / deferred:** see "Unresolved / to do" (active dataset set/clear on Day 4, ComingSoon removal by Day 12, muted-text contrast and page titles on Day 13).
+      **Next:** Day 3 – CSV/XLSX upload and validation (Factory Method parsers), branch `day-03-upload`.
 
 ### Day 1 – Project foundation – COMPLETE (verified by student 2026-11-16)
 
