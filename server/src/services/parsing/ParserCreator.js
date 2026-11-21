@@ -1,6 +1,7 @@
 import { config } from "../../config/env.js";
 import { uploadError } from "../../utils/uploadErrors.js";
 import { buildColumns, isHeaderRowUsable } from "./columns.js";
+import { isBlankCell, isBlankRow } from "./rowUtils.js";
 
 // CREATOR in the Factory Method pattern (abstract).
 //
@@ -16,18 +17,18 @@ import { buildColumns, isHeaderRowUsable } from "./columns.js";
  * @property {string[]} sheetNames    All worksheet names (empty for CSV)
  * @property {Array<Object>} columns  { index, name, originalName, renamed, reason }
  * @property {Array<Array<*>>} rows   Data rows, each exactly columns.length cells wide
- * @property {number} rowCount
+ * @property {number} rowCount        Number of real (non-blank) records
  * @property {number} columnCount
  */
+
+// A parser may examine at most this many raw data rows (blank rows included),
+// as a multiple of the record limit. It bounds work and memory on blank-heavy files.
+const SCAN_ROW_FACTOR = 2;
 
 const defaultLimits = () => ({
   maxRows: config.maxRows,
   maxColumns: config.maxColumns,
 });
-
-const isBlankCell = (cell) =>
-  cell === null || cell === undefined || String(cell).trim() === "";
-const isBlankRow = (row) => row.every(isBlankCell);
 
 export class ParserCreator {
   /** The factory method. Subclasses must return a Parser. */
@@ -49,9 +50,11 @@ export class ParserCreator {
     const parser = this.createParser(); // <-- Factory Method call
     parser.verifyContent(buffer);
 
-    // Ask for two rows more than the limit: enough to detect "too many rows"
-    // without reading an enormous file completely.
-    const table = parser.parse(buffer, { sheet, rowLimit: limits.maxRows + 2 });
+    const table = parser.parse(buffer, {
+      sheet,
+      maxRecords: limits.maxRows,
+      scanLimit: limits.maxRows * SCAN_ROW_FACTOR,
+    });
     return buildDataset(parser.fileType, table, limits);
   }
 }
@@ -66,18 +69,27 @@ function buildDataset(fileType, table, limits) {
   if (headerRow.length > limits.maxColumns) {
     throw uploadError("TOO_MANY_COLUMNS", { maxColumns: limits.maxColumns });
   }
-  if (rawDataRows.length > limits.maxRows) {
+
+  // Only real records count toward the row limit; blank rows are not records.
+  // `position` is the row's place after the header (blank rows included) for error messages.
+  const records = [];
+  rawDataRows.forEach((row, index) => {
+    if (!isBlankRow(row)) records.push({ row, position: index + 1 });
+  });
+
+  // A parser that stopped early either saw more records than allowed or hit the scan limit.
+  // Either way the file is too big to process safely, and no data is silently dropped.
+  if (table.truncated || records.length > limits.maxRows) {
     throw uploadError("TOO_MANY_ROWS", { maxRows: limits.maxRows });
+  }
+  if (records.length === 0) {
+    throw uploadError("NO_RECORDS");
   }
 
   const columns = buildColumns(headerRow);
-  const rows = rawDataRows
-    .map((row, index) => fitRow(row, columns.length, index + 1, fileType))
-    .filter((row) => !isBlankRow(row)); // blank lines are not records
-
-  if (rows.length === 0) {
-    throw uploadError("NO_RECORDS");
-  }
+  const rows = records.map(({ row, position }) =>
+    fitRow(row, columns.length, position, fileType),
+  );
 
   return {
     fileType,
@@ -92,14 +104,14 @@ function buildDataset(fileType, table, limits) {
 
 // Makes every row exactly `columnCount` cells wide.
 // Short rows are padded with null; extra cells are dropped if blank, otherwise it's an error.
-function fitRow(row, columnCount, dataRowNumber, fileType) {
+function fitRow(row, columnCount, position, fileType) {
   let fitted = row;
 
   if (fitted.length > columnCount) {
     if (!fitted.slice(columnCount).every(isBlankCell)) {
       throw uploadError("INVALID_CONTENT", {
         fileType,
-        detail: `Data row ${dataRowNumber} has more values than there are column headers.`,
+        detail: `Data row ${position} (counting rows after the headers) has more values than there are column headers.`,
       });
     }
     fitted = fitted.slice(0, columnCount);

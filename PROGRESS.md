@@ -43,8 +43,11 @@
 - D15: Day 3 validates and parses the uploaded file in memory and returns a summary; it does not persist. Day 4 saves the unchanged original file plus the Dataset record, reusing the same parsing code. The Day 3 success screen has no "View Dataset" button.
 - D16: SheetJS installed from cdn.sheetjs.com, pinned 0.20.3. Source and version verified on the official docs page (docs.sheetjs.com, Node installation, updated Aug 3, 2026): the CDN is authoritative and the npm registry copy is stuck at 0.18.5. Loaded via CommonJS `createRequire`, as the SheetJS docs recommend for Node.
 - D17: Factory Method for parsers, with these exact names: Parser, CsvParser, XlsxParser (products); ParserCreator, CsvParserCreator, XlsxParserCreator (creators); DatasetController is the client. UML section 1.6 and the class diagram must be updated (U2/U4).
-- D18: Header normalisation keeps a mapping. Each column is { index, name, originalName, renamed, reason }: blank headers become "Column N", duplicates get a suffix (_2, _3); originalName is the header text exactly as in the file. Stored in the Dataset record from Day 4.
-- D19: Oversize safeguards: Content-Length pre-check, Multer hard limit with one file, row-capped parsing (Papa preview, SheetJS sheetRows and a single selected sheet), column count checked before data rows. Known limit: a compressed XLSX under 5 MB can inflate in memory (zip-size pre-check to review on Day 13).
+- D18: Header normalisation keeps a mapping. Each column is { index, name, originalName, renamed, reason }: blank headers become "Column N", duplicates get a suffix (\_2, \_3); originalName is the header text exactly as in the file. Stored in the Dataset record from Day 4.
+- D19: Oversize safeguards: Content-Length pre-check, Multer hard limit with one file, row-capped parsing through the parser contract in D21 (PapaParse step/abort, SheetJS sheetRows and a single selected sheet), column count checked before data rows. Known limit: a compressed XLSX under 5 MB can inflate in memory (zip-size pre-check to review on Day 13).
+- D20: Header usability: a header row is unusable if blank, or if all its filled cells are numbers that do not look like labels. Whole numbers of up to 4 digits that are all different (2023, 2024, 2025; months 1-12) are accepted as column names. Decimals, negatives, scientific notation, numbers longer than 4 digits and repeated numbers look like data and get NO_HEADERS. Known trade-off: a headerless file whose first row is small distinct whole numbers is read as having those numbers as headers (to be visible in the Day 4 preview).
+- D21: Row limits count real records only (non-blank rows). Parser contract: parse(buffer, {sheet, maxRecords, scanLimit}) returns raw rows plus `truncated`. A parser must stop once it has seen more than maxRecords non-blank rows or scanLimit raw rows (scanLimit = 2 x MAX_ROWS) and set truncated: true. ParserCreator rejects truncated files as TOO_MANY_ROWS, so data is never silently cut off.
+- D22: uploadErrors.js builds the existing Day 1 AppError(statusCode, code, message). AppError.js and errorHandler.js are unchanged; tests lock the constructor contract and the error envelope.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -69,13 +72,18 @@
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
 - Day 13: review zip-bomb risk for XLSX (inflated size); consider checking ZIP central-directory sizes before parsing.
+- Day 3 Step 3: CsvParser must follow the parser contract (D21): stop via PapaParse step/abort at maxRecords non-blank rows or scanLimit raw rows, and set truncated: true.
+- Day 3 Step 4: XlsxParser must follow the same contract using SheetJS sheetRows and a single selected sheet; include a test that proves truncation is detected for a sheet with more rows than the limit.
+- Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
 
 ## Log
 
 ### Day 3 – Upload and validation (IN PROGRESS)
+
 - [x] Step 1: branch, dependencies (SheetJS source verified), limits config
 - [x] Step 2: error codes + Factory Method skeleton (Parser, ParserCreator, column mapping)
-- [ ] Step 3: CsvParser + CsvParserCreator + tests
+- [x] Step 2 corrected after review: label-aware numeric headers (D20), record-based row limit with truncation contract (D21), shared rowUtils, AppError compatibility tests (D22). 55 server tests pass.
+- [] Step 3: CsvParser + CsvParserCreator + tests
 - [ ] Step 4: XlsxParser + XlsxParserCreator + selector + tests
 - [ ] Step 5: Multer middleware, upload endpoint, API tests
 - [ ] Step 6: sample-data fixtures and manual upload tests
@@ -99,7 +107,7 @@
       **Known issues / deferred:** see "Unresolved / to do" (active dataset set/clear on Day 4, ComingSoon removal by Day 12, muted-text contrast and page titles on Day 13).
       **Next:** Day 3 – CSV/XLSX upload and validation (Factory Method parsers), branch `day-03-upload`.
 
-### Day 1 – Project foundation – COMPLETE (verified -  2026-11-16)
+### Day 1 – Project foundation – COMPLETE (verified - 2026-11-16)
 
 **Built:** Express API (`GET /api/health`, `GET /api/config`), uniform success/error envelope, helmet + restricted CORS, validated env config, 404 and malformed-JSON handling; React + Vite + Tailwind v4 client with HUD design tokens; Axios service layer, `useAsyncData` hook, LoadingState/ErrorState components, temporary BackendStatusPage showing live API values.
 **Verified:**

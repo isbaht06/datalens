@@ -107,12 +107,40 @@ describe("isHeaderRowUsable", () => {
     assert.equal(isHeaderRowUsable([]), false);
   });
 
-  test("rejects a row made only of numbers (the file has no header row)", () => {
-    assert.equal(isHeaderRowUsable(["1", "2.5", " -3 ", 4, "1e3"]), false);
+  test("accepts year-like numeric headers (as text or numbers)", () => {
+    assert.equal(isHeaderRowUsable(["2023", "2024", "2025"]), true);
+    assert.equal(isHeaderRowUsable([2023, 2024, 2025]), true);
   });
 
-  test("accepts a mix of text with numbers or blanks", () => {
+  test("accepts month-number headers 1 to 12", () => {
+    const months = Array.from({ length: 12 }, (_, i) => i + 1);
+    assert.equal(isHeaderRowUsable(months), true);
+    assert.equal(isHeaderRowUsable(months.map(String)), true);
+  });
+
+  test("accepts numeric labels mixed with blanks or text", () => {
+    assert.equal(isHeaderRowUsable([2023, "", 2025]), true);
     assert.equal(isHeaderRowUsable([1990, "Sales"]), true);
     assert.equal(isHeaderRowUsable(["", "Sales", ""]), true);
+  });
+
+  test("rejects numeric rows with decimals, negatives, signs or scientific notation (they look like data)", () => {
+    assert.equal(isHeaderRowUsable(["1", "2.5", "3"]), false);
+    assert.equal(isHeaderRowUsable(["-1", "2"]), false);
+    assert.equal(isHeaderRowUsable(["+5", "6"]), false);
+    assert.equal(isHeaderRowUsable(["1e3", "2"]), false);
+    assert.equal(isHeaderRowUsable([1.5, 2]), false);
+    assert.equal(isHeaderRowUsable([-1, 2]), false);
+  });
+
+  test("rejects numeric rows with long numbers such as IDs", () => {
+    assert.equal(isHeaderRowUsable(["10001", "10002"]), false);
+    assert.equal(isHeaderRowUsable([12345, 67890]), false);
+    assert.equal(isHeaderRowUsable([10000]), false);
+  });
+
+  test("rejects numeric rows with repeated values", () => {
+    assert.equal(isHeaderRowUsable(["5", "5", "7"]), false);
+    assert.equal(isHeaderRowUsable([7, 7]), false);
   });
 });

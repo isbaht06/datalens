@@ -1,6 +1,9 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import express from "express";
+import request from "supertest";
 import { AppError } from "../src/utils/AppError.js";
+import { errorHandler } from "../src/middleware/errorHandler.js";
 import { uploadError, UPLOAD_ERROR_CODES } from "../src/utils/uploadErrors.js";
 
 const EXPECTED_STATUS = {
@@ -58,11 +61,10 @@ describe("uploadError", () => {
     assert.match(message, /CSV \(\.csv\) or Excel \(\.xlsx\)/);
   });
 
-  test("the row limit message uses thousands separators", () => {
-    assert.match(
-      uploadError("TOO_MANY_ROWS", { maxRows: 100000 }).message,
-      /100,000/,
-    );
+  test("the row limit message uses thousands separators and mentions empty rows", () => {
+    const message = uploadError("TOO_MANY_ROWS", { maxRows: 100000 }).message;
+    assert.match(message, /100,000/);
+    assert.match(message, /empty rows/);
   });
 
   test("long sheet names are shortened inside the message", () => {
@@ -74,5 +76,37 @@ describe("uploadError", () => {
 
   test("an unknown code is a programming error", () => {
     assert.throws(() => uploadError("NOT_A_CODE"), /Unknown upload error code/);
+  });
+});
+
+describe("uploadError with the existing Day 1 error handling", () => {
+  test("AppError keeps the constructor contract that uploadError relies on", () => {
+    const error = new AppError(418, "TEAPOT", "Short and stout");
+    assert.equal(error.statusCode, 418);
+    assert.equal(error.code, "TEAPOT");
+    assert.equal(error.message, "Short and stout");
+    assert.equal(error.name, "AppError");
+    assert.ok(error instanceof Error);
+  });
+
+  test("the existing errorHandler turns upload errors into the standard envelope", async () => {
+    const cases = [
+      ["EMPTY_FILE", 400, {}],
+      ["FILE_TOO_LARGE", 413, { maxUploadMb: 5 }],
+      ["INVALID_CONTENT", 422, { fileType: "csv" }],
+    ];
+
+    for (const [code, status, params] of cases) {
+      const app = express();
+      app.get("/boom", (req, res, next) => next(uploadError(code, params)));
+      app.use(errorHandler);
+
+      const res = await request(app).get("/boom");
+      assert.equal(res.status, status);
+      assert.deepEqual(res.body, {
+        success: false,
+        error: { code, message: uploadError(code, params).message },
+      });
+    }
   });
 });
