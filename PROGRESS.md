@@ -56,6 +56,10 @@
 ## Unresolved / to do
 
 - Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which may block an iframe PDF preview from the client origin. FIRST test the chosen preview method (iframe, object or blob URL) with the current headers; only then adjust headers, and only on the report download route.
+- Day 12 acceptance: `ComingSoon` must not be imported anywhere in client/src (search "ComingSoon" returns only its own file, then delete the file).
+- Day 4: set the active dataset ID when a real dataset opens (`utils/activeDataset.js` needs set/clear functions), clear it if the dataset no longer exists, and make the entry routes' "My Datasets" button lead to a real dataset list.
+- Step 5: "/" currently redirects to /dashboard; replace with the landing page (outside the app shell).
+- Day 13: set a document title per page (accessibility).
 
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
@@ -71,7 +75,7 @@
 - [x] Step 2: reusable primitives (Button, Card, PageHeader, EmptyState)
 - [x] Step 3: Sidebar + Topbar + responsive drawer
 - [x] Step 3b: mobile drawer keyboard focus trap and focus return; API-status offline check verified
-- [ ] Step 4: routes and page skeletons for all eight sections
+- [x] Step 4: routes and page skeletons for all eight sections
 - [ ] Step 5: Landing page (static marketing copy)
 - [ ] Step 6: responsive/keyboard/lint checks, Pull Request, merge, tag day-02-complete
 

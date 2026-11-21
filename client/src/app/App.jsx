@@ -1,51 +1,55 @@
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-} from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/layout/AppLayout";
-import { NAV_ITEMS, isNavItemActive } from "../components/layout/navItems";
-import Button from "../components/ui/Button";
-import Card from "../components/ui/Card";
-import PageHeader from "../components/ui/PageHeader";
+import DashboardPage from "../pages/DashboardPage";
+import UploadPage from "../pages/UploadPage";
+import DatasetsPage from "../pages/DatasetsPage";
+import DatasetPreviewPage from "../pages/DatasetPreviewPage";
+import AnalysisPage from "../pages/AnalysisPage";
+import DataExplorerPage from "../pages/DataExplorerPage";
+import AIAssistantPage from "../pages/AIAssistantPage";
+import DatasetEntryPage from "../pages/DatasetEntryPage";
+import ReportsPage from "../pages/ReportsPage";
+import ReportDetailPage from "../pages/ReportDetailPage";
+import NotFoundPage from "../pages/NotFoundPage";
 
-// TEMPORARY (Step 3 only): one placeholder page for every URL inside the shell.
-// It shows only the current path. Step 4 replaces this with the real routes.
-function TempPage() {
-  const { pathname } = useLocation();
-  const item = NAV_ITEMS.find((candidate) =>
-    isNavItemActive(candidate, pathname),
-  );
-
-  return (
-    <>
-      <PageHeader
-        title={item ? item.label : "DataLens"}
-        description="Temporary placeholder page. Real content arrives in later steps."
-      />
-      <Card>
-        <p className="text-sm text-muted">
-          Current path: <code className="text-ink">{pathname}</code>
-        </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button>Primary</Button>
-          <Button variant="secondary">Secondary</Button>
-        </div>
-      </Card>
-    </>
-  );
-}
-
+// The complete route table. Screen states (loading, error, empty...) live inside pages as
+// components or tabs; they are not separate routes.
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* The landing page is built in Step 5; for now "/" opens the dashboard. */}
+        {/* The landing page is built in Step 5; until then "/" opens the dashboard. */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
         <Route element={<AppLayout />}>
-          <Route path="*" element={<TempPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/upload" element={<UploadPage />} />
+          <Route path="/datasets" element={<DatasetsPage />} />
+
+          {/* Dataset pages: the only implementation of each section. */}
+          <Route path="/datasets/:id" element={<DatasetPreviewPage />} />
+          <Route path="/datasets/:id/analysis" element={<AnalysisPage />} />
+          <Route path="/datasets/:id/explorer" element={<DataExplorerPage />} />
+          <Route path="/datasets/:id/assistant" element={<AIAssistantPage />} />
+
+          {/* Sidebar entry routes: forward to the dataset page, or ask for a dataset. */}
+          <Route
+            path="/analysis"
+            element={<DatasetEntryPage section="analysis" />}
+          />
+          <Route
+            path="/explorer"
+            element={<DatasetEntryPage section="explorer" />}
+          />
+          <Route
+            path="/assistant"
+            element={<DatasetEntryPage section="assistant" />}
+          />
+
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/reports/:id" element={<ReportDetailPage />} />
+
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
