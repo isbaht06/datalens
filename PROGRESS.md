@@ -74,7 +74,7 @@
 
 ### Day 3 – Upload and validation (IN PROGRESS)
 - [x] Step 1: branch, dependencies (SheetJS source verified), limits config
-- [ ] Step 2: error codes + Factory Method skeleton (Parser, ParserCreator, column mapping)
+- [x] Step 2: error codes + Factory Method skeleton (Parser, ParserCreator, column mapping)
 - [ ] Step 3: CsvParser + CsvParserCreator + tests
 - [ ] Step 4: XlsxParser + XlsxParserCreator + selector + tests
 - [ ] Step 5: Multer middleware, upload endpoint, API tests
