@@ -1,6 +1,58 @@
-import BackendStatusPage from "../pages/BackendStatusPage";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import AppLayout from "../components/layout/AppLayout";
+import LandingPage from "../pages/LandingPage";
+import DashboardPage from "../pages/DashboardPage";
+import UploadPage from "../pages/UploadPage";
+import DatasetsPage from "../pages/DatasetsPage";
+import DatasetPreviewPage from "../pages/DatasetPreviewPage";
+import AnalysisPage from "../pages/AnalysisPage";
+import DataExplorerPage from "../pages/DataExplorerPage";
+import AIAssistantPage from "../pages/AIAssistantPage";
+import DatasetEntryPage from "../pages/DatasetEntryPage";
+import ReportsPage from "../pages/ReportsPage";
+import ReportDetailPage from "../pages/ReportDetailPage";
+import NotFoundPage from "../pages/NotFoundPage";
 
-// Root component. Day 2 replaces this with the app shell and routes.
+// The complete route table. Screen states (loading, error, empty...) live inside pages as
+// components or tabs; they are not separate routes.
 export default function App() {
-  return <BackendStatusPage />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Landing page: outside the app shell. */}
+        <Route path="/" element={<LandingPage />} />
+
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/upload" element={<UploadPage />} />
+          <Route path="/datasets" element={<DatasetsPage />} />
+
+          {/* Dataset pages: the only implementation of each section. */}
+          <Route path="/datasets/:id" element={<DatasetPreviewPage />} />
+          <Route path="/datasets/:id/analysis" element={<AnalysisPage />} />
+          <Route path="/datasets/:id/explorer" element={<DataExplorerPage />} />
+          <Route path="/datasets/:id/assistant" element={<AIAssistantPage />} />
+
+          {/* Sidebar entry routes: forward to the dataset page, or ask for a dataset. */}
+          <Route
+            path="/analysis"
+            element={<DatasetEntryPage section="analysis" />}
+          />
+          <Route
+            path="/explorer"
+            element={<DatasetEntryPage section="explorer" />}
+          />
+          <Route
+            path="/assistant"
+            element={<DatasetEntryPage section="assistant" />}
+          />
+
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/reports/:id" element={<ReportDetailPage />} />
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
 }
