@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 3 – Dataset upload and validation (IN PROGRESS, branch day-03-upload). Day 2 complete and tagged day-02-complete.
+**Current stage:** Day 3 – Dataset upload and validation (IN PROGRESS, branch day-03-upload). Steps 1–6 complete; Step 7 (upload page UI) next. Day 2 complete and tagged day-02-complete
 
 ## Day tracker
 
@@ -44,13 +44,14 @@
 - D16: SheetJS installed from cdn.sheetjs.com, pinned 0.20.3. Source and version verified on the official docs page (docs.sheetjs.com, Node installation, updated Aug 3, 2026): the CDN is authoritative and the npm registry copy is stuck at 0.18.5. Loaded via CommonJS `createRequire`, as the SheetJS docs recommend for Node.
 - D17: Factory Method for parsers, with these exact names: Parser, CsvParser, XlsxParser (products); ParserCreator, CsvParserCreator, XlsxParserCreator (creators); DatasetController is the client. UML section 1.6 and the class diagram must be updated (U2/U4).
 - D18: Header normalisation keeps a mapping. Each column is { index, name, originalName, renamed, reason }: blank headers become "Column N", duplicates get a suffix (\_2, \_3); originalName is the header text exactly as in the file. Stored in the Dataset record from Day 4.
-- D19: Oversize safeguards: Content-Length pre-check, Multer hard limit with one file, row-capped parsing through the parser contract in D21 (PapaParse step/abort, SheetJS sheetRows and a single selected sheet), column count checked before data rows. Known limit: a compressed XLSX under 5 MB can inflate in memory (zip-size pre-check to review on Day 13).
+- D19: Oversize safeguards: Multer hard limit is the size safeguard, Multer hard limit with one file, row-capped parsing through the parser contract in D21 (PapaParse step/abort, SheetJS sheetRows and a single selected sheet), column count checked before data rows. Known limit: a compressed XLSX under 5 MB can inflate in memory (zip-size pre-check to review on Day 13).
 - D20: Header usability: a header row is unusable if blank, or if all its filled cells are numbers that do not look like labels. Whole numbers of up to 4 digits that are all different (2023, 2024, 2025; months 1-12) are accepted as column names. Decimals, negatives, scientific notation, numbers longer than 4 digits and repeated numbers look like data and get NO_HEADERS. Known trade-off: a headerless file whose first row is small distinct whole numbers is read as having those numbers as headers (to be visible in the Day 4 preview).
 - D21: Row limits count real records only (non-blank rows). Parser contract: parse(buffer, {sheet, maxRecords, scanLimit}) returns raw rows plus `truncated`. A parser must stop once it has seen more than maxRecords non-blank rows or scanLimit raw rows (scanLimit = 2 x MAX_ROWS) and set truncated: true. ParserCreator rejects truncated files as TOO_MANY_ROWS, so data is never silently cut off.
 - D22: uploadErrors.js builds the existing Day 1 AppError(statusCode, code, message). AppError.js and errorHandler.js are unchanged; tests lock the constructor contract and the error envelope.
 - D23: CSV reading rules (CsvParser): decoded as UTF-8 (BOM removed) with a Windows-1252 fallback; UTF-16, binary data and ZIP/PDF/old-Office files renamed to .csv are rejected as INVALID_CONTENT; delimiter (comma, semicolon, tab or pipe) detected from the first 64 KB / 10 non-blank rows, with blank lines skipped because PapaParse's own guess is confused by them; values kept as text exactly as written; blank lines before the header skipped; an unclosed quote is INVALID_CONTENT while other recoverable quote oddities are tolerated; follows the D21 contract using PapaParse step/abort.
 - D24: XLSX reading rules (XlsxParser): the first worksheet is used unless one is named; an unknown name is SHEET_NOT_FOUND (400) listing the available sheets; sheetNames is always returned. Only the chosen sheet is read, and only the header plus scanLimit rows (SheetJS sheetRows). If SheetJS reports the sheet extends past that (!fullref), the file is truncated and the creator rejects it as TOO_MANY_ROWS. Known trade-off: a sheet whose declared range extends past the scan limit with only blank formatted cells is also rejected. Numbers and booleans stay native, text is untouched, formulas give saved results, and date-formatted cells become ISO text by serial-number arithmetic (no time zones). .xls and password-protected files (OLE signature) are rejected as INVALID_CONTENT.
 - D25: Upload API: POST /api/datasets/upload (multipart, field "file", optional text field "sheet"). Multer memory storage with MAX_UPLOAD_MB; one file only; extension checked before reading, then the parser verifies real content. parserSelector.js maps extension to creator (CsvParserCreator or XlsxParserCreator). Multer errors map to FILE_TOO_LARGE (413) and INVALID_UPLOAD (400). The response returns fileName, sizeBytes, fileType, sheetName, sheetNames, rowCount, columnCount, columns and a 10-row preview. Nothing is persisted until Day 4.
+- D26: Synthetic fixtures live in /sample-data and are generated by server/scripts/generateFixtures.js (npm run fixtures); sample-data/TEST_NOTES.md holds hand-calculated expected upload results and analysis values (roadmap sets A to G plus header-handling files). Oversized files are tested on demand, not stored. Step 7's UI design decision will be D27.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -89,7 +90,7 @@
 - [x] Step 3: CsvParser + CsvParserCreator + tests
 - [x] Step 4: XlsxParser + XlsxParserCreator + selector + tests
 - [x] Step 5: Multer middleware, upload endpoint, API tests
-- [ ] Step 6: sample-data fixtures and manual upload tests
+- [x] Step 6: sample-data fixtures and manual upload tests
 - [ ] Step 7: Upload page UI (all HUD states, real progress)
 - [ ] Step 8: UML/pattern notes, PR, merge, tag day-03-complete
 
