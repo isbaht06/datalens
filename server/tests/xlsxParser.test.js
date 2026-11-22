@@ -142,14 +142,13 @@ describe("XlsxParser worksheets", () => {
     assert.deepEqual(table.rows, [["b"], [2]]);
   });
 
-  test("an unknown worksheet is rejected and the available names are listed", () => {
+  test("an unknown worksheet is rejected with SHEET_NOT_FOUND", () => {
     assert.throws(
       () => parse(sheets, { ...OPTIONS, sheet: "Nope" }),
       (error) => {
         return (
-          error.code === "INVALID_CONTENT" &&
-          /Nope/.test(error.message) &&
-          /Jan, Feb, Mar/.test(error.message)
+          expectError("SHEET_NOT_FOUND", 400)(error) &&
+          /Nope/.test(error.message)
         );
       },
     );

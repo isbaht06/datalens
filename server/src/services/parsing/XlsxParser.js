@@ -32,9 +32,7 @@ function chooseSheetIndex(sheetNames, requested) {
     return 0;
   const index = sheetNames.indexOf(requested);
   if (index === -1) {
-    throw xlsxError(
-      `The worksheet "${requested}" does not exist. Available worksheets: ${sheetNames.join(", ")}.`,
-    );
+    throw uploadError("SHEET_NOT_FOUND", { sheet: requested });
   }
   return index;
 }

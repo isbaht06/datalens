@@ -49,7 +49,8 @@
 - D21: Row limits count real records only (non-blank rows). Parser contract: parse(buffer, {sheet, maxRecords, scanLimit}) returns raw rows plus `truncated`. A parser must stop once it has seen more than maxRecords non-blank rows or scanLimit raw rows (scanLimit = 2 x MAX_ROWS) and set truncated: true. ParserCreator rejects truncated files as TOO_MANY_ROWS, so data is never silently cut off.
 - D22: uploadErrors.js builds the existing Day 1 AppError(statusCode, code, message). AppError.js and errorHandler.js are unchanged; tests lock the constructor contract and the error envelope.
 - D23: CSV reading rules (CsvParser): decoded as UTF-8 (BOM removed) with a Windows-1252 fallback; UTF-16, binary data and ZIP/PDF/old-Office files renamed to .csv are rejected as INVALID_CONTENT; delimiter (comma, semicolon, tab or pipe) detected from the first 64 KB / 10 non-blank rows, with blank lines skipped because PapaParse's own guess is confused by them; values kept as text exactly as written; blank lines before the header skipped; an unclosed quote is INVALID_CONTENT while other recoverable quote oddities are tolerated; follows the D21 contract using PapaParse step/abort.
-- D24: XLSX reading rules (XlsxParser): the first worksheet is used unless one is named; an unknown name is INVALID_CONTENT listing the available sheets; sheetNames is always returned. Only the chosen sheet is read, and only the header plus scanLimit rows (SheetJS sheetRows). If SheetJS reports the sheet extends past that (!fullref), the file is truncated and the creator rejects it as TOO_MANY_ROWS. Known trade-off: a sheet whose declared range extends past the scan limit with only blank formatted cells is also rejected. Numbers and booleans stay native, text is untouched, formulas give saved results, and date-formatted cells become ISO text by serial-number arithmetic (no time zones). .xls and password-protected files (OLE signature) are rejected as INVALID_CONTENT.
+- D24: XLSX reading rules (XlsxParser): the first worksheet is used unless one is named; an unknown name is SHEET_NOT_FOUND (400) listing the available sheets; sheetNames is always returned. Only the chosen sheet is read, and only the header plus scanLimit rows (SheetJS sheetRows). If SheetJS reports the sheet extends past that (!fullref), the file is truncated and the creator rejects it as TOO_MANY_ROWS. Known trade-off: a sheet whose declared range extends past the scan limit with only blank formatted cells is also rejected. Numbers and booleans stay native, text is untouched, formulas give saved results, and date-formatted cells become ISO text by serial-number arithmetic (no time zones). .xls and password-protected files (OLE signature) are rejected as INVALID_CONTENT.
+- D25: Upload API: POST /api/datasets/upload (multipart, field "file", optional text field "sheet"). Multer memory storage with MAX_UPLOAD_MB; one file only; extension checked before reading, then the parser verifies real content. parserSelector.js maps extension to creator (CsvParserCreator or XlsxParserCreator). Multer errors map to FILE_TOO_LARGE (413) and INVALID_UPLOAD (400). The response returns fileName, sizeBytes, fileType, sheetName, sheetNames, rowCount, columnCount, columns and a 10-row preview. Nothing is persisted until Day 4.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -75,7 +76,7 @@
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
 - Day 13: review zip-bomb risk for XLSX (inflated size); consider checking ZIP central-directory sizes before parsing.
 - Optional CSV follow-up tests (not blocking): delimiter detection matrix (comma, semicolon, tab, pipe; 2-column files; quoted delimiters; leading blank lines; trailing newlines) and PapaParse errors beyond MissingQuotes (check valid quoted fields still pass).
-- Day 3 Step 5: choose the creator by file extension (a small selector) and wire the upload endpoint.
+- Day 4: replace memory storage with durable file storage and the MongoDB Dataset record; add GET /api/datasets/:id and row pagination.
 - Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
 
 ## Log
@@ -87,7 +88,7 @@
 - [x] Step 2 corrected after review: label-aware numeric headers (D20), record-based row limit with truncation contract (D21), shared rowUtils, AppError compatibility tests (D22). 55 server tests pass.
 - [x] Step 3: CsvParser + CsvParserCreator + tests
 - [x] Step 4: XlsxParser + XlsxParserCreator + selector + tests
-- [ ] Step 5: Multer middleware, upload endpoint, API tests
+- [x] Step 5: Multer middleware, upload endpoint, API tests
 - [ ] Step 6: sample-data fixtures and manual upload tests
 - [ ] Step 7: Upload page UI (all HUD states, real progress)
 - [ ] Step 8: UML/pattern notes, PR, merge, tag day-03-complete

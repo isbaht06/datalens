@@ -130,7 +130,7 @@ describe("XlsxParserCreator (Factory Method)", () => {
   test("rejects an unknown worksheet name", () => {
     assert.throws(
       () => parse([["S", [["A"], [1]]]], { sheet: "Missing" }),
-      expectError("INVALID_CONTENT", 422),
+      expectError("SHEET_NOT_FOUND", 400),
     );
   });
 
