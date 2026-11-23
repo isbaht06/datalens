@@ -90,7 +90,7 @@
 ### Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS)
 
 - [x] Step 1: branch day-04-dataset-persistence, PROGRESS.md updated
-- [ ] Step 2: review existing backend and upload flow
+- [x] Step 2: review existing backend and upload flow
 - [ ] Step 3: MongoDB Atlas cluster, user, network access, connection string
 
 ### Day 3 – Upload and validation (IN PROGRESS)
