@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 3 – Dataset upload and validation (IN PROGRESS, branch day-03-upload). Steps 1–7 complete; Step 8 in progress (UML notes written; PR, merge, checks on main and tag day-03-complete pending). Day 2 complete and tagged day-02-complete.
+**Current stage:** Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS, branch day-04-dataset-persistence). Day 3 complete and tagged day-03-complete
 
 ## Day tracker
 
@@ -8,8 +8,8 @@
 | --- | ------------------------------------------------------ | ------------------------------ |
 | 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | Complete (verified 2026-11-16) |
 | 2   | UI shell + route skeletons                             | Complete (verified 2026-11-21) |
-| 3   | Upload + validation (Factory Method parsers)           | In progress                    |
-| 4   | MongoDB Atlas, Dataset model, preview/profiling        | Not started                    |
+| 3   | Upload + validation (Factory Method parsers)           | Complete (verified 2026-11-24) |
+| 4   | MongoDB Atlas, Dataset model, preview/profiling        | In progress                    |
 | 5   | Statistics (Strategy pattern begins)                   | Not started                    |
 | 6   | Missing/duplicates/outliers                            | Not started                    |
 | 7   | Patterns/trends/charts (+ chart download)              | Not started                    |
@@ -87,6 +87,12 @@
 
 ## Log
 
+### Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS)
+
+- [x] Step 1: branch day-04-dataset-persistence, PROGRESS.md updated
+- [ ] Step 2: review existing backend and upload flow
+- [ ] Step 3: MongoDB Atlas cluster, user, network access, connection string
+
 ### Day 3 – Upload and validation (IN PROGRESS)
 
 - [x] Step 1: branch, dependencies (SheetJS source verified), limits config
@@ -97,7 +103,8 @@
 - [x] Step 5: Multer middleware, upload endpoint, API tests
 - [x] Step 6: sample-data fixtures and manual upload tests
 - [x] Step 7: Upload page UI (all HUD states, real progress)
-- [ ] Step 8: UML/pattern notes, PR, merge, tag day-03-complete
+- [x] Step 8: UML/pattern notes, PR, merge, tag day-03-complete
+**Verified:** server tests 152 pass, 0 fail; client ESLint clean; client production build succeeds; PR #2 merged to main (438e0fe); tag day-03-complete pushed.
 
 ### Day 2 – Application layout – COMPLETE (verified - 2026-11-21)
 
