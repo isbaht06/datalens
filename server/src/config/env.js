@@ -23,5 +23,8 @@ export const config = Object.freeze({
   mongodbUri: process.env.MONGODB_URI || '', // used from Day 4
   geminiApiKey: process.env.GEMINI_API_KEY || '', // server-only secret, used from Day 9
   maxUploadMb: readPositiveNumber('MAX_UPLOAD_MB', 5),
+    // Dataset size limits keep parsing within memory for small and medium datasets.
+  maxRows: readPositiveNumber('MAX_ROWS', 100000),
+  maxColumns: readPositiveNumber('MAX_COLUMNS', 200),
   allowedExtensions: Object.freeze(['.csv', '.xlsx']),
 });

@@ -56,4 +56,22 @@ async function get(path) {
 export const getHealth = () => get("/health");
 export const getConfig = () => get("/config");
 
+// Uploads one file (and, for Excel, an optional worksheet name) for validation and parsing.
+// onProgress receives a number from 0 to 100 while the file is being sent.
+export async function uploadDataset(file, { sheet, onProgress } = {}) {
+  const form = new FormData();
+  if (sheet) form.append("sheet", sheet); // text field first, then the file
+  form.append("file", file);
+
+  const response = await http.post("/datasets/upload", form, {
+    timeout: 120000, // uploads can take longer than the 15 s default
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    },
+  });
+  return response.data.data;
+}
+
 export default http;
