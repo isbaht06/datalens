@@ -68,6 +68,7 @@
 - [ ] U6: Report should reference AnalysisResult (analysisId) as the aggregation shows; implementation must include it.
 - [ ] U7: Assignment SSDs/use case include behaviours to implement: re-analyze, chart filter, Download Chart, report preview, regenerate report, analysis progress.
 - [ ] U8: New pages beyond the 4 boundary classes (Landing, Preview, Explorer): footnote or add to diagram.
+- Factory Method part of U2/U4 is documented in docs/uml-notes.md (Day 3); Strategy and Decorator classes still to add (Days 5–11), then update the Word document on Day 13.
 
 ## Unresolved / to do
 
