@@ -60,6 +60,9 @@
 - D32: The server connects to Atlas in server.js before app.listen (createApp() stays database-free) and exits with a clear message if it cannot connect. Mongoose ^9.13.1. On the developer machine Node's SRV lookup failed (querySrv ECONNREFUSED) even though nslookup worked, so server/.env uses the standard mongodb:// connection string with the three shard hosts and replicaSet (never committed). /api/health returns `database` (connected/disconnected/connecting/disconnecting) separately from `status`. Troubleshooting for the README: SRV failures, port 27017 blocked on some networks (use a phone hotspot), and a mistyped replicaSet value causing Server selection timed out.
 - D33: The Dataset record (server/src/models/Dataset.js) stores `storedFileName` instead of the absolute `storedPath` in the architecture draft; the full path is built from the configured upload directory, so the project can move folders or machines. Schema rules: storedFileName must match `<24-hex>.(csv|xlsx)` AND equal exactly `<_id>.<fileType>`; columns.length must equal columnCount; column indexes must be 0..n-1 in order; working names must be unique. The rules are path validators (not pre('validate') hooks) so validateSync() runs them in offline tests. Also stored: the column mapping (D18, plus `type`, filled by Step 9), sheetName/sheetNames, dimensions, upload-time `limits` (D29) and `status` (uploaded, analyzing, analyzed, failed; the U3 lifecycle).
 - D34: Offline schema tests (D31) do not prove real persistence. Real MongoDB tests are added later in Day 4 as an explicit, opt-in script (`npm run test:db`, outside the default `npm test`), using a separate database (`datalens_test`) so the real `datalens` data is never touched. They must verify save, retrieve by id, listing newest first, and that a dataset reopens with its stored file after a server restart (the Day 4 checkpoint, also repeated by hand in Step 11).
+- D35: Original uploads are stored by server/src/services/storage/fileStorage.js (saveOriginalFile, readOriginalFile, deleteOriginalFile, resolveStoredPath). Files are named only from a dataset id and file type (`<24-hex id>.csv|xlsx`), re-checked against a strict pattern on every call (no path traversal), written unchanged with the exclusive `wx` flag (never overwritten), and a missing file gives STORED_FILE_MISSING (404). `config.uploadDir` defaults to server/uploads, resolved from server/ (not the terminal's folder), and can be changed with the optional UPLOAD_DIR variable. Tests use a temporary folder, never the real uploads folder.
+- D36: Offline model tests call the async `doc.validate()` (no database needed) instead of `validateSync()`, which Mongoose 9 deprecates and Mongoose 10 removes.
+
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -100,7 +103,7 @@
 - [x] Step 3: MongoDB Atlas cluster, user, network access, connection string
 - [x] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
 - [x] Step 5: Dataset model
-- [ ] Step 6: fileStorage.js + uploadDir config
+- [x] Step 6: fileStorage.js + uploadDir config
 - [ ] Step 7: persist in upload flow + test updates (D31)
 - [ ] Step 8: GET /api/datasets, /api/datasets/:id, /api/datasets/:id/rows
 - [ ] Step 9: conservative type inference for the profile
