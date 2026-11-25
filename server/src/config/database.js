@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { config } from "./env.js";
 
 // Database connection for DataLens (MongoDB Atlas through Mongoose).
-// Kept out of app.js on purpose: tests build the app without a database 
+// Kept out of app.js on purpose: tests build the app without a database
 
 // Fail within 10 seconds instead of Mongoose's default of 30 when Atlas is unreachable
 // (wrong password, IP not allowed, no internet).
@@ -41,4 +41,11 @@ export async function disconnectDatabase() {
 /** True while the connection is open (readyState 1 = connected). */
 export function isDatabaseConnected() {
   return mongoose.connection.readyState === 1;
+}
+
+/** Human-readable connection state for the health endpoint. */
+export function getDatabaseState() {
+  // Mongoose readyState: 0 disconnected, 1 connected, 2 connecting, 3 disconnecting.
+  const states = ["disconnected", "connected", "connecting", "disconnecting"];
+  return states[mongoose.connection.readyState] ?? "unknown";
 }

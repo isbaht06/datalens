@@ -57,6 +57,7 @@
 - D29: Dataset rows are NOT copied into MongoDB. MongoDB stores metadata, the column mapping and the limits in force at upload time. Row endpoints re-parse the stored original file (`server/uploads/<id>.<ext>`) with the same Factory Method code and the stored sheet name, using the stored limits so older datasets still reopen if .env limits change later. Trade-off: each row request re-parses the file (fine within 5 MB / 100,000 rows; an in-memory cache can be added if needed).
 - D30: A file is saved only after parseFile() succeeds, so rejected uploads never touch disk. The stored name is `<ObjectId><allowed extension>`; the user's filename is display data only (no path traversal). Order: write file, then save the Dataset record; if the database save fails, delete the file just written and return an error. Local-disk storage is a demo limitation (cloud hosting needs object storage), to be documented in the README.
 - D31: Tests stay offline. `createApp()` accepts an optional dataset service; tests inject an in-memory fake and production uses MongoDB. Parser tests are unchanged; upload tests get deliberate, reviewed updates (datasetId in the response, possibly status 201). The real Atlas flow is verified manually (restart test).
+- D32: The server connects to Atlas in server.js before app.listen (createApp() stays database-free) and exits with a clear message if it cannot connect. Mongoose ^9.13.1. On the developer machine Node's SRV lookup failed (querySrv ECONNREFUSED) even though nslookup worked, so server/.env uses the standard mongodb:// connection string with the three shard hosts and replicaSet (never committed). /api/health returns `database` (connected/disconnected/connecting/disconnecting) separately from `status`. Troubleshooting for the README: SRV failures, port 27017 blocked on some networks (use a phone hotspot), and a mistyped replicaSet value causing Server selection timed out.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -95,7 +96,7 @@
 - [x] Step 1: branch day-04-dataset-persistence, PROGRESS.md updated
 - [x] Step 2: review existing backend and upload flow; D29-D31 approved
 - [x] Step 3: MongoDB Atlas cluster, user, network access, connection string
-- [ ] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
+- [x] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
 - [ ] Step 5: Dataset model
 - [ ] Step 6: fileStorage.js + uploadDir config
 - [ ] Step 7: persist in upload flow + test updates (D31)

@@ -15,6 +15,12 @@ describe("System endpoints", () => {
     assert.equal(res.body.data.status, "ok");
   });
 
+  test("GET /api/health reports the database state (disconnected in offline tests)", async () => {
+    const res = await request(app).get("/api/health");
+    // Tests build the app without connecting to MongoDB (decision D31).
+    assert.equal(res.body.data.database, "disconnected");
+  });
+
   test("GET /api/config exposes the upload limit and allowed types", async () => {
     const res = await request(app).get("/api/config");
     assert.equal(res.status, 200);
