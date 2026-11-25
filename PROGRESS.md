@@ -94,7 +94,7 @@
 
 - [x] Step 1: branch day-04-dataset-persistence, PROGRESS.md updated
 - [x] Step 2: review existing backend and upload flow; D29-D31 approved
-- [ ] Step 3: MongoDB Atlas cluster, user, network access, connection string
+- [x] Step 3: MongoDB Atlas cluster, user, network access, connection string
 - [ ] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
 - [ ] Step 5: Dataset model
 - [ ] Step 6: fileStorage.js + uploadDir config
