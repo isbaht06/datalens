@@ -58,6 +58,8 @@
 - D30: A file is saved only after parseFile() succeeds, so rejected uploads never touch disk. The stored name is `<ObjectId><allowed extension>`; the user's filename is display data only (no path traversal). Order: write file, then save the Dataset record; if the database save fails, delete the file just written and return an error. Local-disk storage is a demo limitation (cloud hosting needs object storage), to be documented in the README.
 - D31: Tests stay offline. `createApp()` accepts an optional dataset service; tests inject an in-memory fake and production uses MongoDB. Parser tests are unchanged; upload tests get deliberate, reviewed updates (datasetId in the response, possibly status 201). The real Atlas flow is verified manually (restart test).
 - D32: The server connects to Atlas in server.js before app.listen (createApp() stays database-free) and exits with a clear message if it cannot connect. Mongoose ^9.13.1. On the developer machine Node's SRV lookup failed (querySrv ECONNREFUSED) even though nslookup worked, so server/.env uses the standard mongodb:// connection string with the three shard hosts and replicaSet (never committed). /api/health returns `database` (connected/disconnected/connecting/disconnecting) separately from `status`. Troubleshooting for the README: SRV failures, port 27017 blocked on some networks (use a phone hotspot), and a mistyped replicaSet value causing Server selection timed out.
+- D33: The Dataset record (server/src/models/Dataset.js) stores `storedFileName` instead of the absolute `storedPath` in the architecture draft; the full path is built from the configured upload directory, so the project can move folders or machines. Schema rules: storedFileName must match `<24-hex>.(csv|xlsx)` AND equal exactly `<_id>.<fileType>`; columns.length must equal columnCount; column indexes must be 0..n-1 in order; working names must be unique. The rules are path validators (not pre('validate') hooks) so validateSync() runs them in offline tests. Also stored: the column mapping (D18, plus `type`, filled by Step 9), sheetName/sheetNames, dimensions, upload-time `limits` (D29) and `status` (uploaded, analyzing, analyzed, failed; the U3 lifecycle).
+- D34: Offline schema tests (D31) do not prove real persistence. Real MongoDB tests are added later in Day 4 as an explicit, opt-in script (`npm run test:db`, outside the default `npm test`), using a separate database (`datalens_test`) so the real `datalens` data is never touched. They must verify save, retrieve by id, listing newest first, and that a dataset reopens with its stored file after a server restart (the Day 4 checkpoint, also repeated by hand in Step 11).
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -97,13 +99,13 @@
 - [x] Step 2: review existing backend and upload flow; D29-D31 approved
 - [x] Step 3: MongoDB Atlas cluster, user, network access, connection string
 - [x] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
-- [ ] Step 5: Dataset model
+- [x] Step 5: Dataset model
 - [ ] Step 6: fileStorage.js + uploadDir config
 - [ ] Step 7: persist in upload flow + test updates (D31)
 - [ ] Step 8: GET /api/datasets, /api/datasets/:id, /api/datasets/:id/rows
 - [ ] Step 9: conservative type inference for the profile
 - [ ] Step 10: client "Continue to dataset", preview page, active dataset ID
-- [ ] Step 11: restart test, full checks, PR, merge, tag day-04-complete
+- [ ] Step 11: real MongoDB persistence tests (D34), manual restart test, full checks, PR, merge, tag day-04-complete
 
 ### Day 3 – Upload and validation (IN PROGRESS)
 
