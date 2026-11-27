@@ -66,7 +66,7 @@
 - D38: Dataset API contract. GET /api/datasets (newest first, `_id` tie-break; default limit 10, max 100), GET /api/datasets/:id (metadata and column profile), GET /api/datasets/:id/rows (default limit 50, max 200; each row is `{ rowNumber, values }`, rowNumber 1-based among real records; a page past the end gives 200 with an empty list), DELETE /api/datasets/:id (200 with `{ datasetId, deleted: true }`). All use the standard envelope and never expose storedFileName, limits or server paths. Invalid page or limit is REJECTED with INVALID_PAGINATION (400), not clamped; only plain digits are accepted and page is capped at 1,000,000. Unknown query keys (search, sortBy, filters) are ignored until Day 8.
 - D39: Delete removes the stored file FIRST, then the record. A file delete failure other than "already missing" returns an error and keeps the record, so a retry works. A missing file counts as already deleted, so retrying a half-finished delete succeeds. A failed record delete returns an error and can be retried the same way. Only the file named by that dataset's own storedFileName is ever touched, so other datasets are unaffected. A marked spot is left for Day 12 related records (analysis results, chat messages, reports). The worksheet re-upload problem (see Unresolved) stays scheduled for Step 10.
 - D40: Dataset endpoint errors live in utils/datasetErrors.js (INVALID_DATASET_ID 400, INVALID_PAGINATION 400, DATASET_NOT_FOUND 404, STORED_FILE_UNREADABLE 500, DATABASE_UNAVAILABLE 503); STORED_FILE_MISSING (404) stays in fileStorage.js. uploadErrors.js stays dedicated to upload validation. datasetService.js moves to datasetError('DATABASE_UNAVAILABLE') in Step 8c.
-- D41: Rows are read by re-parsing the stored file with the same Factory Method code, the stored sheetName and the stored limits, then the row and column counts are checked against the record (a mismatch is STORED_FILE_UNREADABLE, never wrong data). No cache until Step 11 measures a large file. Test baseline after Step 8a: 206 pass.
+- D41: Rows are read by re-parsing the stored file with the same Factory Method code, the stored sheetName and the stored limits, then the row and column counts are checked against the record (a mismatch is STORED_FILE_UNREADABLE, never wrong data). No cache until Step 11 measures a large file. Test baseline after Step 8b: 220 pass.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -112,7 +112,7 @@
 - [x] Step 7: persist in upload flow + test updates (D31)
 - [ ] Step 8: dataset endpoints (list, get, rows, delete)
   - [x] 8a: datasetErrors.js + pagination.js + tests
-  - [ ] 8b: datasetRows.js (re-parse stored file) + tests
+  - [x] 8b: datasetRows.js (re-parse stored file) + tests
   - [ ] 8c: fake model, service methods, tests
   - [ ] 8d: controller, routes, fake service, HTTP tests
   - [ ] 8e: manual Atlas verification, PROGRESS.md, commit
