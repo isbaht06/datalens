@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { receiveUpload } from "../middleware/uploadMiddleware.js";
-import { uploadDataset } from "../controllers/datasetController.js";
+import { createUploadDataset } from "../controllers/datasetController.js";
 
-const router = Router();
-router.post("/upload", receiveUpload, uploadDataset);
-
-export default router;
+// Dataset routes. The dataset service is passed in so tests can replace it (D31).
+export function createDatasetRoutes(datasetService) {
+  const router = Router();
+  router.post("/upload", receiveUpload, createUploadDataset(datasetService));
+  return router;
+}

@@ -62,7 +62,7 @@
 - D34: Offline schema tests (D31) do not prove real persistence. Real MongoDB tests are added later in Day 4 as an explicit, opt-in script (`npm run test:db`, outside the default `npm test`), using a separate database (`datalens_test`) so the real `datalens` data is never touched. They must verify save, retrieve by id, listing newest first, and that a dataset reopens with its stored file after a server restart (the Day 4 checkpoint, also repeated by hand in Step 11).
 - D35: Original uploads are stored by server/src/services/storage/fileStorage.js (saveOriginalFile, readOriginalFile, deleteOriginalFile, resolveStoredPath). Files are named only from a dataset id and file type (`<24-hex id>.csv|xlsx`), re-checked against a strict pattern on every call (no path traversal), written unchanged with the exclusive `wx` flag (never overwritten), and a missing file gives STORED_FILE_MISSING (404). `config.uploadDir` defaults to server/uploads, resolved from server/ (not the terminal's folder), and can be changed with the optional UPLOAD_DIR variable. Tests use a temporary folder, never the real uploads folder.
 - D36: Offline model tests call the async `doc.validate()` (no database needed) instead of `validateSync()`, which Mongoose 9 deprecates and Mongoose 10 removes.
-
+- D37: `createApp({ datasetService })` injects the dataset service (D31); the default is the real MongoDB-backed service (services/datasetService.js), tests inject tests/helpers/fakeDatasetService.js. createDataset() checks the database connection first (503 DATABASE_UNAVAILABLE, nothing written), creates the ObjectId, saves the file unchanged (D30, D35), then the Dataset record; if the save fails the file is deleted, connection-type errors become 503 and other errors pass through. Routes and controller are factories (createApiRoutes, createDatasetRoutes, createUploadDataset). The upload now returns 201 with datasetId, status and createdAt added to the Day 3 fields. DATABASE_UNAVAILABLE is created in the service, not in uploadErrors.js (upload-validation codes). Test baseline after Step 7: 185 pass.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -93,6 +93,7 @@
 - Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
 - Day 4: enable "Continue to dataset" on the upload result once the dataset is saved, and set the active dataset ID (utils/activeDataset.js) on success.
 - Optional cleanup: reuse the shared Button, Card and ErrorState components in the upload screen.
+- Step 8/10: the upload page re-uploads when another worksheet is chosen (D27), which now creates an extra dataset record and file each time. Plan to approve at Step 8: add DELETE /api/datasets/:id early and have the client delete the superseded dataset when a different worksheet is chosen.
 
 ## Log
 
@@ -104,7 +105,7 @@
 - [x] Step 4: install Mongoose, database.js, connect in server.js, health shows DB state
 - [x] Step 5: Dataset model
 - [x] Step 6: fileStorage.js + uploadDir config
-- [ ] Step 7: persist in upload flow + test updates (D31)
+- [x] Step 7: persist in upload flow + test updates (D31)
 - [ ] Step 8: GET /api/datasets, /api/datasets/:id, /api/datasets/:id/rows
 - [ ] Step 9: conservative type inference for the profile
 - [ ] Step 10: client "Continue to dataset", preview page, active dataset ID

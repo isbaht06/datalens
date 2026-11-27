@@ -11,8 +11,9 @@ import {
 import { CsvParserCreator } from "../src/services/parsing/CsvParserCreator.js";
 import { XlsxParserCreator } from "../src/services/parsing/XlsxParserCreator.js";
 import { AppError } from "../src/utils/AppError.js";
+import { createFakeDatasetService } from "./helpers/fakeDatasetService.js";
 
-const app = createApp();
+const app = createApp({ datasetService: createFakeDatasetService() });
 const URL = "/api/datasets/upload";
 
 // Builds a real .xlsx file in memory from a list of [sheetName, rows] pairs.
@@ -80,7 +81,7 @@ describe("parser selector (Factory Method entry point)", () => {
 describe("POST /api/datasets/upload: valid files", () => {
   test("accepts a CSV file and returns dimensions, columns and a preview", async () => {
     const res = await sendFile(Buffer.from(CSV), "sales.csv");
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.success, true);
     const data = res.body.data;
     assert.equal(data.fileName, "sales.csv");
@@ -101,7 +102,7 @@ describe("POST /api/datasets/upload: valid files", () => {
 
   test("the file extension is matched case-insensitively", async () => {
     const res = await sendFile(Buffer.from(CSV), "SALES.CSV");
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
   });
 
   test("accepts an XLSX file and uses the first worksheet by default", async () => {
@@ -110,7 +111,7 @@ describe("POST /api/datasets/upload: valid files", () => {
       ["Feb", [["b"], [2]]],
     ]);
     const res = await sendFile(buffer, "months.xlsx");
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.data.fileType, "xlsx");
     assert.equal(res.body.data.sheetName, "Jan");
     assert.deepEqual(res.body.data.sheetNames, ["Jan", "Feb"]);
@@ -123,7 +124,7 @@ describe("POST /api/datasets/upload: valid files", () => {
       ["Feb", [["b"], [2]]],
     ]);
     const res = await sendFile(buffer, "months.xlsx", { sheet: "Feb" });
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.data.sheetName, "Feb");
     assert.deepEqual(res.body.data.preview, [[2]]);
   });
@@ -134,7 +135,7 @@ describe("POST /api/datasets/upload: valid files", () => {
       Buffer.from(`id,tag\n${lines.join("\n")}\n`),
       "big.csv",
     );
-    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.data.rowCount, 25);
     assert.equal(res.body.data.preview.length, 10);
   });
