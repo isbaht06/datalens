@@ -63,6 +63,10 @@
 - D35: Original uploads are stored by server/src/services/storage/fileStorage.js (saveOriginalFile, readOriginalFile, deleteOriginalFile, resolveStoredPath). Files are named only from a dataset id and file type (`<24-hex id>.csv|xlsx`), re-checked against a strict pattern on every call (no path traversal), written unchanged with the exclusive `wx` flag (never overwritten), and a missing file gives STORED_FILE_MISSING (404). `config.uploadDir` defaults to server/uploads, resolved from server/ (not the terminal's folder), and can be changed with the optional UPLOAD_DIR variable. Tests use a temporary folder, never the real uploads folder.
 - D36: Offline model tests call the async `doc.validate()` (no database needed) instead of `validateSync()`, which Mongoose 9 deprecates and Mongoose 10 removes.
 - D37: `createApp({ datasetService })` injects the dataset service (D31); the default is the real MongoDB-backed service (services/datasetService.js), tests inject tests/helpers/fakeDatasetService.js. createDataset() checks the database connection first (503 DATABASE_UNAVAILABLE, nothing written), creates the ObjectId, saves the file unchanged (D30, D35), then the Dataset record; if the save fails the file is deleted, connection-type errors become 503 and other errors pass through. Routes and controller are factories (createApiRoutes, createDatasetRoutes, createUploadDataset). The upload now returns 201 with datasetId, status and createdAt added to the Day 3 fields. DATABASE_UNAVAILABLE is created in the service, not in uploadErrors.js (upload-validation codes). Test baseline after Step 7: 185 pass.
+- D38: Dataset API contract. GET /api/datasets (newest first, `_id` tie-break; default limit 10, max 100), GET /api/datasets/:id (metadata and column profile), GET /api/datasets/:id/rows (default limit 50, max 200; each row is `{ rowNumber, values }`, rowNumber 1-based among real records; a page past the end gives 200 with an empty list), DELETE /api/datasets/:id (200 with `{ datasetId, deleted: true }`). All use the standard envelope and never expose storedFileName, limits or server paths. Invalid page or limit is REJECTED with INVALID_PAGINATION (400), not clamped; only plain digits are accepted and page is capped at 1,000,000. Unknown query keys (search, sortBy, filters) are ignored until Day 8.
+- D39: Delete removes the stored file FIRST, then the record. A file delete failure other than "already missing" returns an error and keeps the record, so a retry works. A missing file counts as already deleted, so retrying a half-finished delete succeeds. A failed record delete returns an error and can be retried the same way. Only the file named by that dataset's own storedFileName is ever touched, so other datasets are unaffected. A marked spot is left for Day 12 related records (analysis results, chat messages, reports). The worksheet re-upload problem (see Unresolved) stays scheduled for Step 10.
+- D40: Dataset endpoint errors live in utils/datasetErrors.js (INVALID_DATASET_ID 400, INVALID_PAGINATION 400, DATASET_NOT_FOUND 404, STORED_FILE_UNREADABLE 500, DATABASE_UNAVAILABLE 503); STORED_FILE_MISSING (404) stays in fileStorage.js. uploadErrors.js stays dedicated to upload validation. datasetService.js moves to datasetError('DATABASE_UNAVAILABLE') in Step 8c.
+- D41: Rows are read by re-parsing the stored file with the same Factory Method code, the stored sheetName and the stored limits, then the row and column counts are checked against the record (a mismatch is STORED_FILE_UNREADABLE, never wrong data). No cache until Step 11 measures a large file. Test baseline after Step 8a: 206 pass.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -106,7 +110,12 @@
 - [x] Step 5: Dataset model
 - [x] Step 6: fileStorage.js + uploadDir config
 - [x] Step 7: persist in upload flow + test updates (D31)
-- [ ] Step 8: GET /api/datasets, /api/datasets/:id, /api/datasets/:id/rows
+- [ ] Step 8: dataset endpoints (list, get, rows, delete)
+  - [x] 8a: datasetErrors.js + pagination.js + tests
+  - [ ] 8b: datasetRows.js (re-parse stored file) + tests
+  - [ ] 8c: fake model, service methods, tests
+  - [ ] 8d: controller, routes, fake service, HTTP tests
+  - [ ] 8e: manual Atlas verification, PROGRESS.md, commit
 - [ ] Step 9: conservative type inference for the profile
 - [ ] Step 10: client "Continue to dataset", preview page, active dataset ID
 - [ ] Step 11: real MongoDB persistence tests (D34), manual restart test, full checks, PR, merge, tag day-04-complete
