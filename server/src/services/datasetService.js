@@ -2,13 +2,20 @@ import mongoose from "mongoose";
 import { config } from "../config/env.js";
 import { isDatabaseConnected } from "../config/database.js";
 import { Dataset } from "../models/Dataset.js";
-import { AppError } from "../utils/AppError.js";
-import { deleteOriginalFile, saveOriginalFile } from "./storage/fileStorage.js";
+import { datasetError } from "../utils/datasetErrors.js";
+import { paginate } from "../utils/pagination.js";
+import { loadDatasetRows } from "./datasetRows.js";
+import {
+  buildStoredFileName,
+  deleteOriginalFile,
+  saveOriginalFile,
+} from "./storage/fileStorage.js";
 
-// Dataset service: saves an uploaded, already-parsed dataset (decisions D29, D30, D31).
-// The model, the storage folder and the connection check can be replaced, so tests run
-// without MongoDB. In production the defaults are used.
+// Dataset service (decisions D29, D30, D31, D39, D41): save, list, open, read rows of and
+// delete datasets. The model, the storage folder, the connection check and the logger can
+// be replaced, so tests run without MongoDB. In production the defaults are used.
 
+const DATASET_ID_PATTERN = /^[a-f0-9]{24}$/; // an ObjectId in text form
 const MAX_ORIGINAL_NAME_LENGTH = 255; // same limit as the Dataset model
 
 // Error names that mean "the database could not be reached" (not a bug in our data).
@@ -26,39 +33,90 @@ function isConnectionProblem(error) {
   );
 }
 
-function databaseUnavailable() {
-  return new AppError(
-    503,
-    "DATABASE_UNAVAILABLE",
-    "The database is not available right now. Please try again in a moment.",
-  );
-}
-
-// Cleanup must never hide the real error, so a failed cleanup is only logged.
-async function removeStoredFile(storedFileName, baseDir) {
+// Runs one database operation and turns "cannot reach the database" into a 503.
+async function run(operation) {
   try {
-    await deleteOriginalFile(storedFileName, baseDir);
-  } catch (cleanupError) {
-    console.error(
-      `Could not remove stored file ${storedFileName}: ${cleanupError.message}`,
-    );
+    return await operation();
+  } catch (error) {
+    throw isConnectionProblem(error)
+      ? datasetError("DATABASE_UNAVAILABLE")
+      : error;
   }
 }
+
+// A bad id is rejected before anything else, so it never reaches the database.
+function requireValidId(id) {
+  if (typeof id !== "string" || !DATASET_ID_PATTERN.test(id)) {
+    throw datasetError("INVALID_DATASET_ID");
+  }
+}
+
+// What the list shows for each dataset. Never includes storedFileName, limits or paths.
+const toSummary = (record) => ({
+  datasetId: String(record._id),
+  originalName: record.originalName,
+  fileType: record.fileType,
+  sheetName: record.sheetName ?? null,
+  sizeBytes: record.sizeBytes,
+  rowCount: record.rowCount,
+  columnCount: record.columnCount,
+  status: record.status,
+  createdAt: record.createdAt,
+  updatedAt: record.updatedAt,
+});
+
+// The summary plus the worksheet names and the column profile.
+const toDetail = (record) => ({
+  ...toSummary(record),
+  sheetNames: [...(record.sheetNames ?? [])],
+  columns: (record.columns ?? []).map((column) => ({
+    index: column.index,
+    name: column.name,
+    originalName: column.originalName,
+    renamed: column.renamed,
+    reason: column.reason ?? null,
+    type: column.type ?? null, // filled by type inference in Step 9
+  })),
+});
 
 export function createDatasetService({
   model = Dataset,
   baseDir = config.uploadDir,
   isConnected = isDatabaseConnected,
+  logger = console,
 } = {}) {
+  // Fail fast, before any database call, when the connection is down.
+  const assertConnected = () => {
+    if (!isConnected()) throw datasetError("DATABASE_UNAVAILABLE");
+  };
+
+  // Loads a record by id, or throws DATASET_NOT_FOUND (404).
+  const findRecord = async (id) => {
+    const record = await run(() => model.findById(id));
+    if (!record) throw datasetError("DATASET_NOT_FOUND");
+    return record;
+  };
+
+  // Cleanup must never hide the real error, so a failed cleanup is only logged.
+  const removeStoredFile = async (storedFileName) => {
+    try {
+      await deleteOriginalFile(storedFileName, baseDir);
+    } catch (cleanupError) {
+      logger.error(
+        `Could not remove stored file ${storedFileName}: ${cleanupError.message}`,
+      );
+    }
+  };
+
   return {
     /**
      * Saves the original file unchanged, then the Dataset record.
-     * If the record cannot be saved, the file is deleted again.
+     * If the record cannot be saved, the file is deleted again (D30).
      * @returns {Promise<{datasetId: string, status: string, createdAt: Date}>}
      */
     async createDataset({ originalName, sizeBytes, buffer, parsed, limits }) {
       // Fail early, before anything is written, when the database is down.
-      if (!isConnected()) throw databaseUnavailable();
+      assertConnected();
 
       const id = new mongoose.Types.ObjectId(); // becomes the dataset ID everywhere
       const storedFileName = await saveOriginalFile(
@@ -90,9 +148,78 @@ export function createDatasetService({
           createdAt: record.createdAt,
         };
       } catch (error) {
-        await removeStoredFile(storedFileName, baseDir); // no orphan file after a failed save
-        throw isConnectionProblem(error) ? databaseUnavailable() : error;
+        await removeStoredFile(storedFileName); // no orphan file after a failed save
+        throw isConnectionProblem(error)
+          ? datasetError("DATABASE_UNAVAILABLE")
+          : error;
       }
+    },
+
+    /**
+     * One page of the dataset history, newest first. `_id` breaks ties so pages never overlap.
+     * @param {{page: number, limit: number}} paging  Already validated (utils/pagination.js)
+     */
+    async listDatasets({ page, limit }) {
+      assertConnected();
+      const totalItems = await run(() => model.countDocuments({}));
+      const { totalPages, skip } = paginate({ page, limit, totalItems });
+      const records = await run(() =>
+        model.find({}).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+      );
+      return {
+        datasets: records.map(toSummary),
+        page,
+        limit,
+        totalDatasets: totalItems,
+        totalPages,
+      };
+    },
+
+    /** One dataset's metadata and column profile. */
+    async getDataset(id) {
+      requireValidId(id);
+      assertConnected();
+      return toDetail(await findRecord(id));
+    },
+
+    /** One page of the dataset's real rows, re-read from the stored original file (D41). */
+    async getDatasetRows(id, { page, limit }) {
+      requireValidId(id);
+      assertConnected();
+      const record = await findRecord(id);
+      const result = await loadDatasetRows(
+        record,
+        { page, limit },
+        { baseDir, logger },
+      );
+      return { datasetId: String(record._id), ...result };
+    },
+
+    /**
+     * Deletes the stored file FIRST, then the record (decision D39).
+     *  - A missing file counts as already deleted, so retrying a half-finished delete works.
+     *  - If the file cannot be deleted (other than "missing"), the error is thrown and the
+     *    record stays, so the user can retry.
+     *  - If the record cannot be deleted, the error is thrown; the file is already gone and
+     *    a retry finishes the job.
+     *  - The file name is rebuilt from the record's own _id and file type, so only this
+     *    dataset's file can ever be removed, even if the record is damaged.
+     */
+    async deleteDataset(id) {
+      requireValidId(id);
+      assertConnected();
+      const record = await findRecord(id);
+
+      await deleteOriginalFile(
+        buildStoredFileName(record._id, record.fileType),
+        baseDir,
+      );
+
+      // DAY 12: delete this dataset's related records (analysis results, chat messages,
+      // reports) here, before the dataset record itself.
+
+      await run(() => model.deleteOne({ _id: record._id }));
+      return { datasetId: String(record._id), deleted: true };
     },
   };
 }
