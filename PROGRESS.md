@@ -69,6 +69,7 @@
 - D41: Rows are read by re-parsing the stored file with the same Factory Method code, the stored sheetName and the stored limits, then the row and column counts are checked against the record (a mismatch is STORED_FILE_UNREADABLE, never wrong data). No cache until Step 11 measures a large file. Test baseline after Step 8c: 245 pass.
 - D42: Step 8c refinements to D38-D41. An invalid dataset id gives INVALID_DATASET_ID (400) BEFORE the connection check, so it never depends on the database; for valid ids a down database gives 503 before any model call. deleteDataset rebuilds the file name from the record's own \_id and fileType (buildStoredFileName) instead of trusting storedFileName, so a damaged record can only ever delete its own file. getDatasetRows returns datasetId itself (the controller adds nothing). The shared fake model (tests/helpers/fakeDatasetModel.js) is used by datasetServiceQueries.test.js; the Step 7 datasetService.test.js keeps its own inline fake and is unchanged.
 - D43: Step 8d endpoints. Routes under /api/datasets: GET / (history), POST /upload, GET /:id, GET /:id/rows, DELETE /:id. Handlers are factories (createListDatasets, createGetDataset, createGetDatasetRows, createDeleteDataset, createUploadDataset). Pagination is validated in the controller before the service; the dataset id is validated in the service (D42). HTTP tests use two styles: a stub service (tests/helpers/fakeDatasetService.js, now with call recording and overridable list/get/rows/delete; createDataset unchanged) for controller wiring and unexpected-error handling, and the real service with the fake model and a temporary folder for full flows (round trip, worksheet selection, delete isolation, 503, missing and unreadable files, no internal fields in any response). Test baseline after Step 8d: 268 pass.
+- D44: Column type inference (Step 9). Runs once at upload in createDataset on the full parsed rows (services/profiling/inferColumnTypes.js, plus utils/missingValues.js as the single "missing" rule) and is saved in columns[].type; it never changes the rows or the stored file. Types: numeric, identifier, date, boolean, categorical, or null (every cell missing). A column gets a type only if EVERY non-missing value fits (100% rule), otherwise categorical. Precedence: boolean, date, numeric/identifier, categorical. Missing: null, blank text, NaN, and the placeholders NA, N/A, NULL, NaN (any case; None, -, ? and 0 are NOT missing). Boolean: native booleans or text true/false only (yes/no, Y/N and 0/1 are not). Date: ISO only, YYYY-MM-DD or YYYY/MM/DD with the same separator, optional time with Z or an offset, strictly validated; DD/MM/YYYY and MM/DD/YYYY stay categorical. Numeric: native finite numbers or plain text numbers; 1,234, 12% and $5 are not numeric. Identifier: a would-be numeric column whose name has the word id, code, zip(code), postal(code), phone, mobile or cnic, or with a leading-zero value (007), or an integer of more than 15 digits. The leading-zero and name rules are HEURISTICS (a real count written 007, or a measure named "Code", is misclassified). Analysis days (5-7) must use isNumericMeasure(column), which is true only for numeric, so identifiers are excluded from mean, SD, quartiles, IQR outliers, correlation and histograms. Datasets saved before Step 9 keep type null (no backfill); the analysis may infer from the rows if needed. POST /upload still returns columns without types; GET /api/datasets/:id returns them. Trade-off: a real category called NA counts as missing.Compact dates such as 20240105 are plain whole numbers, so they are numeric, not dates. Test baseline after Step 9: 307 pass.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -95,14 +96,16 @@
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
 - Day 13: review zip-bomb risk for XLSX (inflated size); consider checking ZIP central-directory sizes before parsing.
 - Optional CSV follow-up tests (not blocking): delimiter detection matrix (comma, semicolon, tab, pipe; 2-column files; quoted delimiters; leading blank lines; trailing newlines) and PapaParse errors beyond MissingQuotes (check valid quoted fields still pass).
-Step 10: the worksheet re-upload issue (client deletes the superseded dataset).
-Day 12: delete the related records (analysis results, chat messages, reports) at the marked spot in deleteDataset.
-Step 11: measure re-parse time on a large file and decide about a rows cache (D41).
-Day 12 acceptance: ComingSoon must not be imported anywhere.
+  Step 10: the worksheet re-upload issue (client deletes the superseded dataset).
+  Day 12: delete the related records (analysis results, chat messages, reports) at the marked spot in deleteDataset.
+  Step 11: measure re-parse time on a large file and decide about a rows cache (D41).
+  Day 12 acceptance: ComingSoon must not be imported anywhere.
 - Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
 - Day 4: enable "Continue to dataset" on the upload result once the dataset is saved, and set the active dataset ID (utils/activeDataset.js) on success.
 - Optional cleanup: reuse the shared Button, Card and ErrorState components in the upload screen.
 - Step 8/10: the upload page re-uploads when another worksheet is chosen (D27), which now creates an extra dataset record and file each time. Plan to approve at Step 8: add DELETE /api/datasets/:id early and have the client delete the superseded dataset when a different worksheet is chosen.
+- Step 10: the dataset preview page shows column types, with "identifier" and "unknown" (null) labelled clearly.
+- Day 5-7: use isNumericMeasure(column) for every numeric statistic and chart axis; Day 6 reuses isMissingValue for the missing-value counts.
 
 ## Log
 
@@ -121,7 +124,7 @@ Day 12 acceptance: ComingSoon must not be imported anywhere.
   - [x] 8c: fake model, service methods, tests
   - [x] 8d: controller, routes, fake service, HTTP tests
   - [x] 8e: manual Atlas verification, PROGRESS.md, commit
-- [ ] Step 9: conservative type inference for the profile
+- [x] Step 9: conservative type inference for the profile
 - [ ] Step 10: client "Continue to dataset", preview page, active dataset ID
 - [ ] Step 11: real MongoDB persistence tests (D34), manual restart test, full checks, PR, merge, tag day-04-complete
 

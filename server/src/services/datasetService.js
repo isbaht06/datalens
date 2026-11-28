@@ -5,6 +5,7 @@ import { Dataset } from "../models/Dataset.js";
 import { datasetError } from "../utils/datasetErrors.js";
 import { paginate } from "../utils/pagination.js";
 import { loadDatasetRows } from "./datasetRows.js";
+import { inferColumnTypes } from "./profiling/inferColumnTypes.js";
 import {
   buildStoredFileName,
   deleteOriginalFile,
@@ -138,7 +139,8 @@ export function createDatasetService({
           sizeBytes,
           rowCount: parsed.rowCount,
           columnCount: parsed.columnCount,
-          columns: parsed.columns,
+          // One type per column, inferred from the real parsed values (Step 9).
+          columns: inferColumnTypes(parsed.columns, parsed.rows),
           limits: { maxRows: limits.maxRows, maxColumns: limits.maxColumns },
         });
         await record.save();

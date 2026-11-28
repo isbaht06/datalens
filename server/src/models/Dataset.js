@@ -13,10 +13,12 @@ const columnSchema = new Schema(
     originalName: { type: String, default: "" }, // header text exactly as in the file
     renamed: { type: Boolean, default: false },
     reason: { type: String, enum: ["blank", "duplicate", null], default: null },
-    // Filled in by type inference (Day 4, Step 9). null until then.
+    // Filled in at upload by type inference (Step 9). null = unknown (all cells missing,
+    // or a dataset saved before Step 9). "identifier" marks label-like numbers (ids, codes,
+    // zip, phone) that must be excluded from numeric statistics.
     type: {
       type: String,
-      enum: ["numeric", "date", "boolean", "categorical", null],
+      enum: ["numeric", "identifier", "date", "boolean", "categorical", null],
       default: null,
     },
   },
