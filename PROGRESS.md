@@ -68,6 +68,7 @@
 - D40: Dataset endpoint errors live in utils/datasetErrors.js (INVALID_DATASET_ID 400, INVALID_PAGINATION 400, DATASET_NOT_FOUND 404, STORED_FILE_UNREADABLE 500, DATABASE_UNAVAILABLE 503); STORED_FILE_MISSING (404) stays in fileStorage.js. uploadErrors.js stays dedicated to upload validation. datasetService.js moves to datasetError('DATABASE_UNAVAILABLE') in Step 8c.
 - D41: Rows are read by re-parsing the stored file with the same Factory Method code, the stored sheetName and the stored limits, then the row and column counts are checked against the record (a mismatch is STORED_FILE_UNREADABLE, never wrong data). No cache until Step 11 measures a large file. Test baseline after Step 8c: 245 pass.
 - D42: Step 8c refinements to D38-D41. An invalid dataset id gives INVALID_DATASET_ID (400) BEFORE the connection check, so it never depends on the database; for valid ids a down database gives 503 before any model call. deleteDataset rebuilds the file name from the record's own \_id and fileType (buildStoredFileName) instead of trusting storedFileName, so a damaged record can only ever delete its own file. getDatasetRows returns datasetId itself (the controller adds nothing). The shared fake model (tests/helpers/fakeDatasetModel.js) is used by datasetServiceQueries.test.js; the Step 7 datasetService.test.js keeps its own inline fake and is unchanged.
+- D43: Step 8d endpoints. Routes under /api/datasets: GET / (history), POST /upload, GET /:id, GET /:id/rows, DELETE /:id. Handlers are factories (createListDatasets, createGetDataset, createGetDatasetRows, createDeleteDataset, createUploadDataset). Pagination is validated in the controller before the service; the dataset id is validated in the service (D42). HTTP tests use two styles: a stub service (tests/helpers/fakeDatasetService.js, now with call recording and overridable list/get/rows/delete; createDataset unchanged) for controller wiring and unexpected-error handling, and the real service with the fake model and a temporary folder for full flows (round trip, worksheet selection, delete isolation, 503, missing and unreadable files, no internal fields in any response). Test baseline after Step 8d: 268 pass.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -94,7 +95,10 @@
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
 - Day 13: review zip-bomb risk for XLSX (inflated size); consider checking ZIP central-directory sizes before parsing.
 - Optional CSV follow-up tests (not blocking): delimiter detection matrix (comma, semicolon, tab, pipe; 2-column files; quoted delimiters; leading blank lines; trailing newlines) and PapaParse errors beyond MissingQuotes (check valid quoted fields still pass).
-- Day 4: replace memory storage with durable file storage and the MongoDB Dataset record; add GET /api/datasets/:id and row pagination.
+Step 10: the worksheet re-upload issue (client deletes the superseded dataset).
+Day 12: delete the related records (analysis results, chat messages, reports) at the marked spot in deleteDataset.
+Step 11: measure re-parse time on a large file and decide about a rows cache (D41).
+Day 12 acceptance: ComingSoon must not be imported anywhere.
 - Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
 - Day 4: enable "Continue to dataset" on the upload result once the dataset is saved, and set the active dataset ID (utils/activeDataset.js) on success.
 - Optional cleanup: reuse the shared Button, Card and ErrorState components in the upload screen.
@@ -111,12 +115,12 @@
 - [x] Step 5: Dataset model
 - [x] Step 6: fileStorage.js + uploadDir config
 - [x] Step 7: persist in upload flow + test updates (D31)
-- [ ] Step 8: dataset endpoints (list, get, rows, delete)
+- [x] Step 8: dataset endpoints (list, get, rows, delete)
   - [x] 8a: datasetErrors.js + pagination.js + tests
   - [x] 8b: datasetRows.js (re-parse stored file) + tests
   - [x] 8c: fake model, service methods, tests
-  - [ ] 8d: controller, routes, fake service, HTTP tests
-  - [ ] 8e: manual Atlas verification, PROGRESS.md, commit
+  - [x] 8d: controller, routes, fake service, HTTP tests
+  - [x] 8e: manual Atlas verification, PROGRESS.md, commit
 - [ ] Step 9: conservative type inference for the profile
 - [ ] Step 10: client "Continue to dataset", preview page, active dataset ID
 - [ ] Step 11: real MongoDB persistence tests (D34), manual restart test, full checks, PR, merge, tag day-04-complete

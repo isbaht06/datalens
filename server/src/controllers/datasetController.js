@@ -5,12 +5,20 @@ import {
   getExtension,
   getParserCreator,
 } from "../services/parsing/parserSelector.js";
+import {
+  LIST_PAGINATION,
+  ROWS_PAGINATION,
+  parsePagination,
+} from "../utils/pagination.js";
 
 // How many rows the upload response includes so the user can check the data at once.
 const PREVIEW_ROWS = 10;
 
-// Builds the handler for POST /api/datasets/upload  (multipart: "file", optional "sheet").
-// The dataset service is passed in (decision D31), so tests can use an in-memory fake.
+// Handlers are built by factories so the dataset service is passed in (decision D31):
+// tests can use a stub or a service with a fake model. Express 5 sends errors thrown in
+// async handlers to the error handler, so no try/catch is needed here.
+
+// POST /api/datasets/upload  (multipart: "file", optional "sheet")
 export function createUploadDataset(datasetService) {
   return async function uploadDataset(req, res) {
     if (!req.file) {
@@ -57,5 +65,38 @@ export function createUploadDataset(datasetService) {
       },
       201, // 201 Created: a new dataset now exists
     );
+  };
+}
+
+// GET /api/datasets?page=&limit=   (history, newest first)
+export function createListDatasets(datasetService) {
+  return async function listDatasets(req, res) {
+    const paging = parsePagination(req.query, LIST_PAGINATION); // 400 if invalid
+    sendSuccess(res, await datasetService.listDatasets(paging));
+  };
+}
+
+// GET /api/datasets/:id   (metadata and column profile)
+export function createGetDataset(datasetService) {
+  return async function getDataset(req, res) {
+    sendSuccess(res, await datasetService.getDataset(req.params.id));
+  };
+}
+
+// GET /api/datasets/:id/rows?page=&limit=   (real rows from the stored file, decision D41)
+export function createGetDatasetRows(datasetService) {
+  return async function getDatasetRows(req, res) {
+    const paging = parsePagination(req.query, ROWS_PAGINATION); // 400 if invalid
+    sendSuccess(
+      res,
+      await datasetService.getDatasetRows(req.params.id, paging),
+    );
+  };
+}
+
+// DELETE /api/datasets/:id   (stored file first, then the record, decision D39)
+export function createDeleteDataset(datasetService) {
+  return async function deleteDataset(req, res) {
+    sendSuccess(res, await datasetService.deleteDataset(req.params.id));
   };
 }
