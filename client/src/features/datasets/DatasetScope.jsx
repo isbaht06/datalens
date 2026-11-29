@@ -42,7 +42,7 @@ function Scope({ id, title, children }) {
         description={
           dataset.data ? (
             // overflow-wrap:anywhere lets a very long file name wrap inside the header.
-            <span className="[overflow-wrap:anywhere]">
+            <span className="wrap-anywhere">
               {datasetLabel(dataset.data)}
             </span>
           ) : undefined

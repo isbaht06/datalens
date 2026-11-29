@@ -23,7 +23,7 @@ import { isMissingValue } from "../../utils/missingValues.js";
 // Identifiers must NOT enter means, quartiles, outliers or correlations: use isNumericMeasure().
 
 const TRUE_FALSE = /^(true|false)$/i;
-const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+const PLAIN_NUMBER = /^[-+]?(?:\d+(?:\.\d+)?|\d+\.|\.\d+)(?:[eE][-+]?\d+)?$/;
 const LEADING_ZERO_INTEGER = /^0\d+$/; // unsigned: 007, 00123 (but not 0 or 0.5)
 const VERY_LONG_INTEGER = /^[-+]?\d{16,}$/; // more than 15 digits
 const VERY_LONG_NATIVE = 1e15; // the smallest 16-digit number

@@ -7,7 +7,7 @@ function Stat({ label, value }) {
     <div className="min-w-0 rounded-lg bg-app-bg px-4 py-3">
       <p className="text-xs text-muted">{label}</p>
       {/* break-words (not truncate): a long value such as the upload date wraps instead of being cut off. */}
-      <p className="mt-0.5 break-words text-lg font-semibold leading-snug text-ink">
+      <p className="mt-0.5 wrap-break-word text-lg font-semibold leading-snug text-ink">
         {value}
       </p>
     </div>

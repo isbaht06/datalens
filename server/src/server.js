@@ -40,9 +40,20 @@ async function start() {
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
       console.log(`${signal} received. Shutting down...`);
-      server.close(async () => {
-        await disconnectDatabase();
-        process.exit(0);
+      server.close((err) => {
+        if (err) {
+          console.error("HTTP server shutdown failed:", err);
+          process.exitCode = 1;
+        }
+
+        disconnectDatabase()
+          .then(() => {
+            process.exit(process.exitCode || 0);
+          })
+          .catch((dbError) => {
+            console.error("Database shutdown failed:", dbError);
+            process.exit(1);
+          });
       });
     });
   }

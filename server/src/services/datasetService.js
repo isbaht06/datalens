@@ -166,7 +166,12 @@ export function createDatasetService({
       const totalItems = await run(() => model.countDocuments({}));
       const { totalPages, skip } = paginate({ page, limit, totalItems });
       const records = await run(() =>
-        model.find({}).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+        model
+          .find({})
+          .sort({ createdAt: -1, _id: -1 })
+          .skip(skip)
+          .limit(limit)
+          .exec(),
       );
       return {
         datasets: records.map(toSummary),
