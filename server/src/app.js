@@ -2,11 +2,14 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { config } from "./config/env.js";
-import apiRoutes from "./routes/index.js";
+import { createApiRoutes } from "./routes/index.js";
+import { createDatasetService } from "./services/datasetService.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 // Builds the Express app. Kept separate from server.js so tests can import it.
-export function createApp() {
+// `datasetService` can be replaced in tests (decision D31). The default is the real
+// MongoDB-backed service; creating it does not connect to anything.
+export function createApp({ datasetService = createDatasetService() } = {}) {
   const app = express();
 
   // Security headers. Cross-origin resource policy is relaxed so the React
@@ -27,9 +30,9 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: "1mb" })); // file uploads use Multer later
+  app.use(express.json({ limit: "1mb" })); // file uploads use Multer
 
-  app.use("/api", apiRoutes);
+  app.use("/api", createApiRoutes({ datasetService }));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

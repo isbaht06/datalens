@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import PageHeader from "../components/ui/PageHeader";
 import { getConfig } from "../services/api";
+import { setActiveDatasetId } from "../utils/activeDataset";
 import DropZone from "../features/upload/DropZone";
 import UploadResult from "../features/upload/UploadResult";
 import {
@@ -38,7 +39,14 @@ export default function UploadPage() {
   }, []);
 
   const uploader = useUpload(limits);
-  const { status, file, sheet, progress, result, error } = uploader;
+  const { status, file, sheet, progress, result, error, notice, switchError } =
+    uploader;
+
+  // A saved dataset becomes the active one (used by the sidebar entry routes).
+  useEffect(() => {
+    if (status === "success" && result?.datasetId)
+      setActiveDatasetId(result.datasetId);
+  }, [status, result]);
 
   return (
     <>
@@ -75,7 +83,9 @@ export default function UploadPage() {
         {status === "success" && (
           <UploadResult
             result={result}
-            onSheetChange={(name) => uploader.upload(file, name)}
+            notice={notice}
+            switchError={switchError}
+            onSheetChange={uploader.switchSheet}
             onUploadAnother={uploader.reset}
           />
         )}

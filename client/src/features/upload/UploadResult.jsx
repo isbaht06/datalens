@@ -1,5 +1,6 @@
 import { CircleCheck } from "lucide-react";
 import { formatBytes } from "./uploadValidation";
+import Button from "../../components/ui/Button";
 
 const cardClass = "rounded-2xl border border-line bg-surface p-6 shadow-card";
 const REASON_TEXT = { blank: "blank header", duplicate: "duplicate header" };
@@ -21,11 +22,30 @@ export default function UploadResult({
   result,
   onSheetChange,
   onUploadAnother,
+  notice,
+  switchError,
 }) {
   const hasSeveralSheets = result.sheetNames.length > 1;
 
   return (
     <div className="space-y-6">
+      {switchError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-ink"
+        >
+          Could not switch worksheet: {switchError.message} The dataset below is
+          unchanged.
+        </div>
+      )}
+      {notice && (
+        <div
+          role="status"
+          className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-ink"
+        >
+          {notice}
+        </div>
+      )}
       <section className={`${cardClass} space-y-5`}>
         <div className="flex items-start gap-3">
           <CircleCheck
@@ -34,7 +54,9 @@ export default function UploadResult({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-ink">File validated</h2>
+            <h2 className="text-base font-semibold text-ink">
+              File validated and saved
+            </h2>
             <p className="truncate text-sm text-muted">{result.fileName}</p>
           </div>
         </div>
@@ -176,16 +198,11 @@ export default function UploadResult({
         >
           Upload another file
         </button>
-        <button
-          type="button"
-          disabled
-          title="Available once datasets can be saved (Day 4)"
-          className="cursor-not-allowed rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white opacity-50"
-        >
+        <Button to={`/datasets/${encodeURIComponent(result.datasetId)}`}>
           Continue to dataset
-        </button>
+        </Button>
         <span className="text-xs text-muted">
-          Saving datasets arrives on Day 4. Nothing is stored yet.
+          Saved. You can open it again later from My Datasets.
         </span>
       </div>
     </div>

@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
+    "test:db": "node --test tests-db/persistence.realdb.js",
     "fixtures": "node scripts/generateFixtures.js"
   },
   "keywords": [],
@@ -21,6 +22,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
+    "mongoose": "^9.13.1",
     "multer": "^2.5.0",
     "papaparse": "^5.7.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
