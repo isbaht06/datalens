@@ -7,7 +7,12 @@ import EmptyState from "../components/ui/EmptyState";
 import PageHeader from "../components/ui/PageHeader";
 import PaginationBar from "../features/datasets/PaginationBar";
 import { ErrorPanel, LoadingPanel } from "../features/datasets/StatePanels";
-import { formatUploadDate } from "../features/datasets/datasetProfile";
+import {
+  formatUploadDateTime,
+  nameKey,
+  repeatedNameKeys,
+  shortDatasetId,
+} from "../features/datasets/datasetIdentity";
 import { cardClass, smallLinkButton } from "../features/datasets/styles";
 import { useDatasetList } from "../features/datasets/useDatasetData";
 import { formatBytes } from "../features/upload/uploadValidation";
@@ -22,6 +27,8 @@ export default function DatasetsPage() {
   const [activeId] = useState(getActiveDatasetId); // read once when the page opens
 
   const data = list.data;
+  // File names that appear more than once on this page get a short id to tell them apart.
+  const repeated = repeatedNameKeys(data?.datasets ?? []);
   const waiting =
     list.status === "loading" || (data !== null && data.page !== page);
 
@@ -121,6 +128,14 @@ export default function DatasetsPage() {
                           >
                             {dataset.originalName}
                           </Link>
+                          {repeated.has(nameKey(dataset)) && (
+                            <span
+                              className="ml-2 text-xs text-muted"
+                              title={`Dataset id: ${dataset.datasetId}`}
+                            >
+                              ID …{shortDatasetId(dataset.datasetId)}
+                            </span>
+                          )}
                           {dataset.datasetId === activeId && (
                             <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
                               Selected
@@ -141,7 +156,7 @@ export default function DatasetsPage() {
                           {formatBytes(dataset.sizeBytes)}
                         </td>
                         <td className="whitespace-nowrap py-3 pr-4 text-ink">
-                          {formatUploadDate(dataset.createdAt)}
+                          {formatUploadDateTime(dataset.createdAt)}
                         </td>
                         <td className="py-3 text-right">
                           <Link to={to} className={smallLinkButton}>

@@ -150,3 +150,67 @@ its tests; with the pattern, new formats are added without changing existing cla
 **What happens to a file that is too large or malformed?** Multer stops reading at the size limit;
 parsers stop early and set `truncated`, which the creator rejects as `TOO_MANY_ROWS`, so data is never
 cut silently. Malformed content fails `verifyContent` or the shared checks with a stable error code.
+
+## 5. Strategy (built on Day 5)
+
+**Problem it solves:** DataLens runs several analyses (statistics now; missing values, duplicates,
+outliers, correlation, trends and category patterns later). Each is a different algorithm on the same
+data, and new ones must be addable without editing the code that runs them.
+
+| Pattern role        | Class                                                                                   | File (server/src/services/analysis)      |
+| ------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Strategy (abstract) | `AnalysisStrategy`: `key` (getter), `analyze({ columns, rows })`                        | strategies/AnalysisStrategy.js           |
+| Concrete strategy   | `StatisticsStrategy` (Day 5); Day 6-7 add MissingValues, DuplicateRows, OutlierIqr, Correlation, Trend, CategoryPattern | strategies/StatisticsStrategy.js |
+| Context             | `AnalysisEngine`: holds the strategies, `run(context)` returns `{ [key]: result }`       | AnalysisEngine.js                        |
+| Client of the engine| `analysisService` (module behind the UML control class `AnalysisController`)             | services/analysisService.js, controllers/analysisController.js |
+
+- `createDefaultEngine()` (analysis/index.js) is the single place that lists the strategies in use.
+- The engine checks that every strategy extends `AnalysisStrategy` and has a unique key; it never reads a result.
+- `statisticsMath.js` holds the pure number helpers (quartiles, sample SD) used by `StatisticsStrategy`.
+- Chart aggregation strategies (`ChartStrategy`: Bar, Line, Pie, Histogram, Scatter) follow on Day 7.
+
+```mermaid
+classDiagram
+  class AnalysisController {
+    <<module>>
+    +analyzeDataset(req, res)
+    +getAnalysis(req, res)
+  }
+  class analysisService {
+    <<module>>
+    +analyzeDataset(id) AnalysisResult
+    +getLatestAnalysis(id) AnalysisResult
+  }
+  class AnalysisEngine {
+    +strategies
+    +run(context) results
+  }
+  class AnalysisStrategy {
+    <<abstract>>
+    +key
+    +analyze(context) result
+  }
+  class StatisticsStrategy
+  class AnalysisResult {
+    <<entity>>
+    datasetId
+    version
+    results
+    computedAt
+  }
+  AnalysisController ..> analysisService
+  analysisService --> AnalysisEngine : uses
+  analysisService ..> AnalysisResult : creates
+  AnalysisEngine o-- AnalysisStrategy : 1..*
+  AnalysisStrategy <|-- StatisticsStrategy
+```
+
+Call flow of `POST /api/datasets/:id/analyze`: validate id, check database, load Dataset record, status
+`analyzing`, re-read the stored file (`parseStoredDataset`), resolve column types, `engine.run`, save
+`AnalysisResult` version n + 1, status `analyzed` (any failure sets `failed`).
+
+**Viva:** *Why Strategy?* Each analysis is an interchangeable algorithm behind one interface; adding
+Day 6-7 analyses means new classes, not edits to the engine. *Abstract class in JavaScript?* Simulated:
+the constructor refuses `new AnalysisStrategy()` and the members throw if not overridden (tested).
+*Strategy vs Factory Method?* Factory Method chooses which object to create (parser); Strategy chooses
+which algorithm to run on existing data. *Sample or population SD?* Sample (n - 1), documented in D49.

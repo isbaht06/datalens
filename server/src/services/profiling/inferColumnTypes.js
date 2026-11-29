@@ -74,23 +74,37 @@ function isRealCalendarDate(year, month, day) {
   return day <= daysInMonth[month - 1];
 }
 
-function isIsoDateValue(cell) {
-  if (typeof cell !== "string") return false; // numbers (such as Excel serials) are never dates
+/**
+ * Parses an ISO date (same strict rules as type inference) into milliseconds since 1970 UTC,
+ * or returns null when the cell is not a valid ISO date. A time zone offset is applied; a
+ * date or time WITHOUT an offset is read as UTC, so the result never depends on the server's
+ * time zone. Used by type inference (isIsoDateValue) and by the date statistics.
+ */
+export function parseIsoDate(cell) {
+  if (typeof cell !== "string") return null; // numbers (such as Excel serials) are never dates
   const match = ISO_DATE.exec(cell.trim());
-  if (!match) return false;
-  const [, year, , month, day, hour, minute, second, , zoneHour, zoneMinute] =
+  if (!match) return null;
+  const [, year, , month, day, hour, minute, second, zone, zoneHour, zoneMinute] =
     match;
-  if (!isRealCalendarDate(Number(year), Number(month), Number(day)))
-    return false;
-  if (hour === undefined) return true; // a date without a time
-  if (Number(hour) > 23 || Number(minute) > 59) return false;
-  if (second !== undefined && Number(second) > 59) return false;
-  if (
-    zoneHour !== undefined &&
-    (Number(zoneHour) > 14 || Number(zoneMinute) > 59)
-  )
-    return false;
-  return true;
+  if (!isRealCalendarDate(Number(year), Number(month), Number(day))) return null;
+  if (hour !== undefined) {
+    if (Number(hour) > 23 || Number(minute) > 59) return null;
+    if (second !== undefined && Number(second) > 59) return null;
+    if (zoneHour !== undefined && (Number(zoneHour) > 14 || Number(zoneMinute) > 59))
+      return null;
+  }
+  const date = new Date(0);
+  date.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  date.setUTCHours(Number(hour ?? 0), Number(minute ?? 0), Number(second ?? 0), 0);
+  let offsetMinutes = 0;
+  if (zoneHour !== undefined) {
+    offsetMinutes = (Number(zoneHour) * 60 + Number(zoneMinute)) * (zone.startsWith("-") ? -1 : 1);
+  }
+  return date.getTime() - offsetMinutes * 60000;
+}
+
+function isIsoDateValue(cell) {
+  return parseIsoDate(cell) !== null;
 }
 
 function isNumericValue(cell) {

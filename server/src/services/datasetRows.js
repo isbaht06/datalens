@@ -11,19 +11,12 @@ import { paginate } from "../utils/pagination.js";
 // the configured limits change later.
 
 /**
- * @param {object} record  Dataset record (Mongoose document or plain object) with
- *   _id, storedFileName, fileType, sheetName, limits, rowCount and columnCount.
- * @param {{page: number, limit: number}} paging  Already validated (see utils/pagination.js).
- * @param {{baseDir?: string, logger?: {error: Function}}} [options]  Tests pass a temporary
- *   folder and a quiet logger. Production uses the configured upload folder and console.
- * @returns {Promise<{sheetName: string|null, page: number, limit: number,
- *   totalRows: number, totalPages: number, rows: Array<{rowNumber: number, values: Array}>}>}
+ * Re-reads the stored original file of a dataset and checks it still matches its record.
+ * Shared by the rows endpoint and the analysis (Day 5), so both see exactly the same data.
+ * @returns {Promise<object>} the parsed dataset: { sheetName, rowCount, columnCount, columns, rows, ... }
+ * @throws STORED_FILE_MISSING (404) or STORED_FILE_UNREADABLE (500)
  */
-export async function loadDatasetRows(
-  record,
-  { page, limit },
-  { baseDir, logger = console } = {},
-) {
+export async function parseStoredDataset(record, { baseDir, logger = console } = {}) {
   // Throws STORED_FILE_MISSING (404) when the file is gone. That error passes through as is.
   const buffer = await readOriginalFile(record.storedFileName, baseDir);
 
@@ -54,6 +47,24 @@ export async function loadDatasetRows(
     );
     throw datasetError("STORED_FILE_UNREADABLE");
   }
+  return parsed;
+}
+
+/**
+ * @param {object} record  Dataset record (Mongoose document or plain object) with
+ *   _id, storedFileName, fileType, sheetName, limits, rowCount and columnCount.
+ * @param {{page: number, limit: number}} paging  Already validated (see utils/pagination.js).
+ * @param {{baseDir?: string, logger?: {error: Function}}} [options]  Tests pass a temporary
+ *   folder and a quiet logger. Production uses the configured upload folder and console.
+ * @returns {Promise<{sheetName: string|null, page: number, limit: number,
+ *   totalRows: number, totalPages: number, rows: Array<{rowNumber: number, values: Array}>}>}
+ */
+export async function loadDatasetRows(
+  record,
+  { page, limit },
+  { baseDir, logger = console } = {},
+) {
+  const parsed = await parseStoredDataset(record, { baseDir, logger });
 
   const { totalItems, totalPages, skip } = paginate({
     page,
