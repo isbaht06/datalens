@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS, branch day-04-dataset-persistence). Day 3 complete and tagged day-03-complete
+**Current stage:** Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS, branch day-04-dataset-persistence). Steps 1–10 complete and verified; Step 11 pending (real-Atlas test script, final checks, PR, merge, tag). Day 3 complete and tagged day-03-complete.
 
 ## Day tracker
 
@@ -70,6 +70,9 @@
 - D42: Step 8c refinements to D38-D41. An invalid dataset id gives INVALID_DATASET_ID (400) BEFORE the connection check, so it never depends on the database; for valid ids a down database gives 503 before any model call. deleteDataset rebuilds the file name from the record's own \_id and fileType (buildStoredFileName) instead of trusting storedFileName, so a damaged record can only ever delete its own file. getDatasetRows returns datasetId itself (the controller adds nothing). The shared fake model (tests/helpers/fakeDatasetModel.js) is used by datasetServiceQueries.test.js; the Step 7 datasetService.test.js keeps its own inline fake and is unchanged.
 - D43: Step 8d endpoints. Routes under /api/datasets: GET / (history), POST /upload, GET /:id, GET /:id/rows, DELETE /:id. Handlers are factories (createListDatasets, createGetDataset, createGetDatasetRows, createDeleteDataset, createUploadDataset). Pagination is validated in the controller before the service; the dataset id is validated in the service (D42). HTTP tests use two styles: a stub service (tests/helpers/fakeDatasetService.js, now with call recording and overridable list/get/rows/delete; createDataset unchanged) for controller wiring and unexpected-error handling, and the real service with the fake model and a temporary folder for full flows (round trip, worksheet selection, delete isolation, 503, missing and unreadable files, no internal fields in any response). Test baseline after Step 8d: 268 pass.
 - D44: Column type inference (Step 9). Runs once at upload in createDataset on the full parsed rows (services/profiling/inferColumnTypes.js, plus utils/missingValues.js as the single "missing" rule) and is saved in columns[].type; it never changes the rows or the stored file. Types: numeric, identifier, date, boolean, categorical, or null (every cell missing). A column gets a type only if EVERY non-missing value fits (100% rule), otherwise categorical. Precedence: boolean, date, numeric/identifier, categorical. Missing: null, blank text, NaN, and the placeholders NA, N/A, NULL, NaN (any case; None, -, ? and 0 are NOT missing). Boolean: native booleans or text true/false only (yes/no, Y/N and 0/1 are not). Date: ISO only, YYYY-MM-DD or YYYY/MM/DD with the same separator, optional time with Z or an offset, strictly validated; DD/MM/YYYY and MM/DD/YYYY stay categorical. Numeric: native finite numbers or plain text numbers; 1,234, 12% and $5 are not numeric. Identifier: a would-be numeric column whose name has the word id, code, zip(code), postal(code), phone, mobile or cnic, or with a leading-zero value (007), or an integer of more than 15 digits. The leading-zero and name rules are HEURISTICS (a real count written 007, or a measure named "Code", is misclassified). Analysis days (5-7) must use isNumericMeasure(column), which is true only for numeric, so identifiers are excluded from mean, SD, quartiles, IQR outliers, correlation and histograms. Datasets saved before Step 9 keep type null (no backfill); the analysis may infer from the rows if needed. POST /upload still returns columns without types; GET /api/datasets/:id returns them. Trade-off: a real category called NA counts as missing.Compact dates such as 20240105 are plain whole numbers, so they are numeric, not dates. Test baseline after Step 9: 307 pass.
+- D45: Step 10 client. The preview page (/datasets/:id) loads GET /api/datasets/:id (overview, column profile with the detected types, original-name notes, and a warning when the header row is only small whole numbers, D20) and GET /api/datasets/:id/rows (paginated, page sizes 10/25/50/100, default 25). Pages are keyed by dataset id so another dataset never shows stale state. My Datasets (/datasets) is a real paginated list (10 per page, newest first) with an Open link per dataset and no delete (Day 12). The active dataset id is set when a dataset is uploaded or opened, and cleared when the API answers DATASET_NOT_FOUND or INVALID_DATASET_ID; the entry routes (/analysis, /explorer, /assistant) verify it with GET /api/datasets/:id before forwarding. The preview highlights blank cells only; per-column missing counts arrive with the Day 6 analysis. Loading/error panels are in features/datasets/StatePanels.jsx; the shared LoadingState/ErrorState were not reused because their props were not visible when this step was written. Client logic is plain .js tested with `node --test` (no new dependency); components are checked by ESLint, the build and the manual browser steps. Client baseline after Step 10: 33 tests.
+- D46: Worksheet switching (fixes the D27 re-upload issue). A different worksheet uploads the file again as a new dataset and deletes the previous dataset ONLY after the new upload succeeded (features/upload/worksheetSwitch.js, DELETE /api/datasets/:id). A failed upload keeps the previous saved dataset on screen with an error banner; a failed delete (other than DATASET_NOT_FOUND) shows a notice and keeps the new result. A workbook therefore leaves one dataset, not one per switch. Known limits: there is no "discard" button for a mistaken upload (Day 12), and if the server saves a switch upload but the response is lost, the client keeps the previous dataset while the server keeps an extra one.
+- D47: Step 10 corrections after the 17 browser checks. UI-02: the populated My Datasets card no longer has its own Upload Dataset button (the Topbar button, hidden only on /upload, and the empty-state button stay). UI-03: stat values wrap (break-words) so the Uploaded date is never cut off, and the overview grid is 2, 3 and 6 columns at base, md and 2xl. UI-06: Analysis, Data Explorer and AI Assistant use features/datasets/DatasetScope.jsx, which loads GET /api/datasets/:id once and shows the file name plus "Worksheet: X" (datasetLabel) instead of the raw id, with the same "Dataset not found" (clears the active id), loading and error-with-retry states as the preview; the preview header also shows datasetLabel and no raw id. Going through the sidebar costs two lightweight GET /api/datasets/:id calls (the entry check, then the page); accepted because it keeps the verified "No dataset selected" behaviour and avoids showing stale names from router state. UX-04 (worksheet selector in Dataset Preview) is DEFERRED; preferred design when done: persist the selection with PATCH /api/datasets/:id/worksheet (re-parse the stored file, re-infer types, one save, PATCH added to CORS), ideally before Day 5 so no analysis results exist to invalidate. Client baseline after corrections: 37 tests.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -86,11 +89,15 @@
 - [ ] U8: New pages beyond the 4 boundary classes (Landing, Preview, Explorer): footnote or add to diagram.
 - Factory Method part of U2/U4 is documented in docs/uml-notes.md (Day 3); Strategy and Decorator classes still to add (Days 5–11), then update the Word document on Day 13.
 
+## Observations
+
+- BUG-05 (closed, not a defect): My Datasets showed three dl-months.xlsx records (Jan, 2 rows, 2026-11-28T15:12:08Z; Feb, 3 rows, 15:13:25Z; Jan, 18:28:55Z). The last Jan came from the separate workbook upload in browser test 10. The first Jan and the Feb were created 77 seconds apart, and their origin could not be established from timestamps alone. A controlled run (count before, upload the workbook once, switch Jan/Feb/Jan/Feb, recount) passed, so the upload-first/delete-after-success design (D46) works as intended and no persistence or cleanup change was made. The stored-file orphan check (datasets without a file, files without a dataset) was not reported, so stored files have NOT been fully audited; that check is part of the Step 11 acceptance pass.
+
 ## Unresolved / to do
 
+- Step 11: run the orphan-file check (datasets without a file, files without a dataset) as part of the acceptance pass.
 - Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which may block an iframe PDF preview from the client origin. FIRST test the chosen preview method (iframe, object or blob URL) with the current headers; only then adjust headers, and only on the report download route.
 - Day 12 acceptance: `ComingSoon` must not be imported anywhere in client/src (search "ComingSoon" returns only its own file, then delete the file).
-- Day 4: set the active dataset ID when a real dataset opens (`utils/activeDataset.js` needs set/clear functions), clear it if the dataset no longer exists, and make the entry routes' "My Datasets" button lead to a real dataset list.
 - Day 13 accessibility: HUD token `muted` (#7B8495) has only about 3.7:1 contrast on white and about 3.2:1 on soft blue. Check body-size muted text against WCAG AA and darken where needed, without changing the approved look.
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
@@ -100,12 +107,14 @@
   Day 12: delete the related records (analysis results, chat messages, reports) at the marked spot in deleteDataset.
   Step 11: measure re-parse time on a large file and decide about a rows cache (D41).
   Day 12 acceptance: ComingSoon must not be imported anywhere.
-- Day 4 preview: show the column original-name mapping, and flag when a numeric header row was accepted as headers (D20 trade-off).
-- Day 4: enable "Continue to dataset" on the upload result once the dataset is saved, and set the active dataset ID (utils/activeDataset.js) on success.
 - Optional cleanup: reuse the shared Button, Card and ErrorState components in the upload screen.
 - Step 8/10: the upload page re-uploads when another worksheet is chosen (D27), which now creates an extra dataset record and file each time. Plan to approve at Step 8: add DELETE /api/datasets/:id early and have the client delete the superseded dataset when a different worksheet is chosen.
-- Step 10: the dataset preview page shows column types, with "identifier" and "unknown" (null) labelled clearly.
 - Day 5-7: use isNumericMeasure(column) for every numeric statistic and chart axis; Day 6 reuses isMissingValue for the missing-value counts.
+- Day 6: add per-column missing counts to the preview/analysis using isMissingValue (the preview highlights blank cells only).
+- Day 12: delete UI with a confirmation dialog on My Datasets and the preview; a way to discard a mistaken upload.
+- Before Day 5 (optional): UX-04 worksheet selector in Dataset Preview, option B in D47.
+- Optional cleanup: swap StatePanels for the shared LoadingState/ErrorState, reuse the shared Button in the upload and pagination controls, and update the Topbar comment about a Day 4 search box.
+- Day 12 acceptance: ComingSoon is still used by Dashboard, Analysis, Explorer, Assistant and Reports; it must not be imported anywhere by the end.
 
 ## Log
 
@@ -125,7 +134,9 @@
   - [x] 8d: controller, routes, fake service, HTTP tests
   - [x] 8e: manual Atlas verification, PROGRESS.md, commit
 - [x] Step 9: conservative type inference for the profile
-- [ ] Step 10: client "Continue to dataset", preview page, active dataset ID
+- [x] Step 10: client integration (Continue to dataset, preview page, My Datasets list, active dataset, worksheet switch fix)
+  - Verified 2026-11-29: client tests 37 pass, lint clean, build succeeds; server tests 306 pass; 17 browser checks pass; corrections retest (10 checks) pass.
+- [x] Step 10 corrections: UI-02, UI-03, UI-06 (D47); UX-04 deferred; BUG-05 closed, no change
 - [ ] Step 11: real MongoDB persistence tests (D34), manual restart test, full checks, PR, merge, tag day-04-complete
 
 ### Day 3 – Upload and validation (IN PROGRESS)

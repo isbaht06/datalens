@@ -47,16 +47,34 @@ http.interceptors.response.use(
   (error) => Promise.reject(toApiError(error)),
 );
 
-// Every endpoint wraps its payload as { success, data }; this returns just `data`.
-async function get(path) {
-  const response = await http.get(path);
+// Every endpoint wraps its payload as { success, data }; these return just `data`.
+// `params` become the query string (axios encodes them).
+async function get(path, params) {
+  const response = await http.get(path, { params });
   return response.data.data;
 }
 
 export const getHealth = () => get("/health");
 export const getConfig = () => get("/config");
 
-// Uploads one file (and, for Excel, an optional worksheet name) for validation and parsing.
+// Dataset history, newest first: { datasets, page, limit, totalDatasets, totalPages }.
+export const getDatasets = ({ page = 1, limit = 10 } = {}) =>
+  get("/datasets", { page, limit });
+
+// One dataset's metadata and column profile (including the detected column types).
+export const getDataset = (id) => get(`/datasets/${encodeURIComponent(id)}`);
+
+// One page of the dataset's real rows: { rows: [{ rowNumber, values }], page, totalRows, ... }.
+export const getDatasetRows = (id, { page = 1, limit = 25 } = {}) =>
+  get(`/datasets/${encodeURIComponent(id)}/rows`, { page, limit });
+
+// Deletes a dataset and its stored file. Resolves to { datasetId, deleted: true }.
+export async function deleteDataset(id) {
+  const response = await http.delete(`/datasets/${encodeURIComponent(id)}`);
+  return response.data.data;
+}
+
+// Uploads one file (and, for Excel, an optional worksheet name) for validation, parsing and saving.
 // onProgress receives a number from 0 to 100 while the file is being sent.
 export async function uploadDataset(file, { sheet, onProgress } = {}) {
   const form = new FormData();

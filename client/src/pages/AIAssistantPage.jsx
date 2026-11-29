@@ -1,21 +1,13 @@
 import { useParams } from "react-router-dom";
-import PageHeader from "../components/ui/PageHeader";
 import ComingSoon from "../components/ui/ComingSoon";
+import DatasetScope from "../features/datasets/DatasetScope";
 
 // Route: /datasets/:id/assistant   (FR-07, FR-08)
 export default function AIAssistantPage() {
   const { id } = useParams();
 
   return (
-    <>
-      <PageHeader
-        title="AI Data Assistant"
-        description={`Dataset ID: ${id}`}
-        backTo={{
-          to: `/datasets/${encodeURIComponent(id)}`,
-          label: "Back to Dataset",
-        }}
-      />
+    <DatasetScope id={id} title="AI Data Assistant">
       <ComingSoon
         title="Ask questions about your dataset"
         planned="Planned: Days 9 and 10"
@@ -25,6 +17,6 @@ export default function AIAssistantPage() {
           "Chat history saved per dataset",
         ]}
       />
-    </>
+    </DatasetScope>
   );
 }

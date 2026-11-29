@@ -1,21 +1,13 @@
 import { useParams } from "react-router-dom";
-import PageHeader from "../components/ui/PageHeader";
 import ComingSoon from "../components/ui/ComingSoon";
+import DatasetScope from "../features/datasets/DatasetScope";
 
 // Route: /datasets/:id/explorer
 export default function DataExplorerPage() {
   const { id } = useParams();
 
   return (
-    <>
-      <PageHeader
-        title="Data Explorer"
-        description={`Dataset ID: ${id}`}
-        backTo={{
-          to: `/datasets/${encodeURIComponent(id)}`,
-          label: "Back to Dataset",
-        }}
-      />
+    <DatasetScope id={id} title="Data Explorer">
       <ComingSoon
         title="Browse the full dataset"
         planned="Planned: Day 8"
@@ -25,6 +17,6 @@ export default function DataExplorerPage() {
           "Rows with missing values highlighted",
         ]}
       />
-    </>
+    </DatasetScope>
   );
 }
