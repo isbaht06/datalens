@@ -87,13 +87,9 @@ export function createFakeDatasetModel() {
           items = items.slice(0, count);
           return query;
         },
-        then(resolve, reject) {
-          return Promise.resolve()
-            .then(() => {
-              failIf("find");
-              return items;
-            })
-            .then(resolve, reject);
+        async exec() {
+          failIf("find");
+          return items;
         },
       };
       return query;
