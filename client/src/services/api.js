@@ -74,6 +74,20 @@ export async function deleteDataset(id) {
   return response.data.data;
 }
 
+// Newest stored analysis of a dataset. Rejects with code ANALYSIS_NOT_FOUND if never analyzed.
+export const getAnalysis = (id) => get(`/datasets/${encodeURIComponent(id)}/analysis`);
+
+// Runs the analysis on the server and resolves to the new version. Large files can take a
+// while, so the timeout is longer than the 15 s default.
+export async function runAnalysis(id) {
+  const response = await http.post(
+    `/datasets/${encodeURIComponent(id)}/analyze`,
+    null,
+    { timeout: 120000 },
+  );
+  return response.data.data;
+}
+
 // Uploads one file (and, for Excel, an optional worksheet name) for validation, parsing and saving.
 // onProgress receives a number from 0 to 100 while the file is being sent.
 export async function uploadDataset(file, { sheet, onProgress } = {}) {

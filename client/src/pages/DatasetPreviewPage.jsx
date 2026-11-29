@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { Database } from "lucide-react";
+import { BarChart3, Database } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
@@ -9,6 +9,7 @@ import ColumnProfile from "../features/datasets/ColumnProfile";
 import DatasetOverview from "../features/datasets/DatasetOverview";
 import RowsPreview from "../features/datasets/RowsPreview";
 import { ErrorPanel, LoadingPanel } from "../features/datasets/StatePanels";
+import { analysisPath } from "../features/datasets/datasetIdentity";
 import {
   datasetLabel,
   isDatasetGoneError,
@@ -46,6 +47,12 @@ function DatasetPreview({ id }) {
           ) : undefined
         }
         backTo={{ to: "/datasets", label: "Back to My Datasets" }}
+        // Shown only once the dataset has loaded, so the link always points at a real dataset.
+        actions={
+          dataset.status === "success" ? (
+            <Button to={analysisPath(id)}>Analyze Dataset</Button>
+          ) : undefined
+        }
       />
 
       {dataset.status === "loading" && (

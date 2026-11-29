@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS, branch day-04-dataset-persistence). Steps 1–10 complete and verified; Step 11 pending (real-Atlas test script, final checks, PR, merge, tag). Day 3 complete and tagged day-03-complete.
+**Current stage:** Day 5 – Statistics and the Strategy pattern (IN PROGRESS, branch day-05-statistics). Code written; automated checks and browser checks pending (see the Day 5 log). Day 4 is complete and tagged day-04-complete.
 
 ## Day tracker
 
@@ -9,8 +9,8 @@
 | 1   | Repo, React/Vite/Tailwind, Express, CORS, health check | Complete (verified 2026-11-16) |
 | 2   | UI shell + route skeletons                             | Complete (verified 2026-11-21) |
 | 3   | Upload + validation (Factory Method parsers)           | Complete (verified 2026-11-24) |
-| 4   | MongoDB Atlas, Dataset model, preview/profiling        | In progress                    |
-| 5   | Statistics (Strategy pattern begins)                   | Not started                    |
+| 4   | MongoDB Atlas, Dataset model, preview/profiling        | Complete (verified 2026-11-28) |
+| 5   | Statistics (Strategy pattern begins)                   | Complete (verified 2026-11-30) |
 | 6   | Missing/duplicates/outliers                            | Not started                    |
 | 7   | Patterns/trends/charts (+ chart download)              | Not started                    |
 | 8   | Data Explorer                                          | Not started                    |
@@ -74,6 +74,10 @@
 - D46: Worksheet switching (fixes the D27 re-upload issue). A different worksheet uploads the file again as a new dataset and deletes the previous dataset ONLY after the new upload succeeded (features/upload/worksheetSwitch.js, DELETE /api/datasets/:id). A failed upload keeps the previous saved dataset on screen with an error banner; a failed delete (other than DATASET_NOT_FOUND) shows a notice and keeps the new result. A workbook therefore leaves one dataset, not one per switch. Known limits: there is no "discard" button for a mistaken upload (Day 12), and if the server saves a switch upload but the response is lost, the client keeps the previous dataset while the server keeps an extra one.
 - D47: Step 10 corrections after the 17 browser checks. UI-02: the populated My Datasets card no longer has its own Upload Dataset button (the Topbar button, hidden only on /upload, and the empty-state button stay). UI-03: stat values wrap (break-words) so the Uploaded date is never cut off, and the overview grid is 2, 3 and 6 columns at base, md and 2xl. UI-06: Analysis, Data Explorer and AI Assistant use features/datasets/DatasetScope.jsx, which loads GET /api/datasets/:id once and shows the file name plus "Worksheet: X" (datasetLabel) instead of the raw id, with the same "Dataset not found" (clears the active id), loading and error-with-retry states as the preview; the preview header also shows datasetLabel and no raw id. Going through the sidebar costs two lightweight GET /api/datasets/:id calls (the entry check, then the page); accepted because it keeps the verified "No dataset selected" behaviour and avoids showing stale names from router state. UX-04 (worksheet selector in Dataset Preview) is DEFERRED; preferred design when done: persist the selection with PATCH /api/datasets/:id/worksheet (re-parse the stored file, re-infer types, one save, PATCH added to CORS), ideally before Day 5 so no analysis results exist to invalidate. Client baseline after corrections: 37 tests.
 - D48: Real-database tests (decision D34, Step 11). `npm run test:db` runs server/tests-db/persistence.realdb.js: 10 tests with the real Mongoose model and the real dataset service against Atlas, in the SEPARATE database datalens_test (connect uses dbName and refuses to run unless the connected database is exactly datalens_test; the database is wiped at the start and the end, so it must never hold real data). Files go to a temporary folder, never server/uploads. The script is outside tests/ and not named \*.test.js, so `npm test` never runs it and stays offline. It covers: saving a real document and the unchanged original file, schema rules enforced on a real save, metadata and column types, rows from the stored file (CSV pages and an Excel worksheet with native numbers), newest-first history without overlap, survival of a disconnect and reconnect (a simulated restart) with DATABASE_UNAVAILABLE while disconnected, delete (document and file removed, others untouched, retry after a missing file), no orphan files, and a timing of rows requests on a 100,000-row file. Limit: the reconnect simulates a restart inside one Node process; a real server restart is checked by hand (Step 11 acceptance). D41 timing result: page 1 XX ms, last page XX ms on a 100,000-row file; decision: <no cache needed / add a cache in Day 8>.
+- D49: Day 5 statistics. Strategy pattern: `AnalysisStrategy` (abstract: `key` getter, `analyze({columns, rows})`), `StatisticsStrategy` (concrete, key `statistics`), `AnalysisEngine` (context: validates and runs a list of strategies, returns `{ [key]: result }`); `createDefaultEngine()` in services/analysis/index.js is where Days 6-7 register their strategies. Numbers use small hand-written helpers (services/analysis/statisticsMath.js), NOT simple-statistics: quartiles by linear interpolation (Excel QUARTILE.INC, matches TEST_NOTES), SAMPLE standard deviation (n - 1; null for one value, 0 for a constant column), no rounding on the server, no NaN/Infinity in any result. Numeric statistics only for type `numeric` (isNumericMeasure); identifiers get distinct count and isUnique only; categorical keeps the top 10 values (ties by value) plus otherCount; boolean true/false counts; date earliest/latest as the original text plus spanDays (via parseIsoDate, new export of inferColumnTypes.js: offsets applied, no offset = UTC, never the server time zone). Columns whose stored type is null (saved before Step 9) are re-inferred from the rows.
+- D50: Analysis storage and API. `AnalysisResult` (models/AnalysisResult.js): datasetId, version, strategies[], results (Mixed, one key per strategy), durationMs, computedAt; unique index (datasetId, version). Every run adds the next version, nothing is overwritten; GET returns the newest. `POST /api/datasets/:id/analyze` (201, runs synchronously) and `GET /api/datasets/:id/analysis` (404 ANALYSIS_NOT_FOUND when never analyzed). Status: analyzing while running, then analyzed or failed; a failed re-analysis keeps the previous version available. No lock against two simultaneous runs (the second may fail on the unique index and can be retried). Rows come from `parseStoredDataset()` (extracted from loadDatasetRows, same checks as the rows endpoint, D41). dbGuards.js (isConnectionProblem, run, requireValidId) moved out of datasetService.js so both services share it. Deleting a dataset must delete its AnalysisResult documents (Day 12 marked spot).
+- D51: Day 5 client. features/analysis: useAnalysis (stored result via useAsyncData + a run state), AnalysisPanel (loading, never analyzed, running, error, result; Re-run), StatisticsView (summary cards and one table per column kind), analysisFormat.js (display rounding only). AnalysisPage no longer uses ComingSoon. Quality, patterns, outliers and visualization views arrive on Days 6-7 (no placeholder tabs). The missing-cell total in the summary cards is the sum of the per-column missing counts; duplicates and outliers are Day 6.
+- D52: Day 5 UI refinements. The Dataset Preview header has a primary "Analyze Dataset" button (shown only after the dataset loaded) linking to `/datasets/<real id>/analysis` (`analysisPath`, features/datasets/datasetIdentity.js). My Datasets shows the upload time with seconds, and a short id ("ID …a1b2c3", full id in the tooltip) next to file names that repeat on the page. Duplicate uploads stay separate records. Delete UI still arrives on Day 12.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -118,7 +122,17 @@
 
 ## Log
 
-### Day 4 – MongoDB Atlas and Dataset persistence (IN PROGRESS)
+### Day 5 – Statistics and the Strategy pattern (COMPLETE)
+
+- [x] Strategy foundation: AnalysisStrategy, StatisticsStrategy, AnalysisEngine, statisticsMath
+- [x] AnalysisResult model, analysisService (versions, status transitions), endpoints, error code
+- [x] Client: Analysis page with all states
+- [x] Automated tests written (sandbox run: new server tests 39 pass, client 41 pass, lint and build clean)
+- [x] Student verification: server `npm test`, client `npm test`, lint, build
+- [x] Browser checks with sample-data fixtures (see hand-calculated values in sample-data/TEST_NOTES.md)
+- [x] Commit, PR, merge, tag day-05-complete
+
+### Day 4 – MongoDB Atlas and Dataset persistence (COMPLETED)
 
 - [x] Step 1: branch day-04-dataset-persistence, PROGRESS.md updated
 - [x] Step 2: review existing backend and upload flow; D29-D31 approved
@@ -140,7 +154,7 @@
 - [x] Step 11: real MongoDB persistence tests (D34, D48), restart check, orphan check, repository hygiene, PR, merge, tag day-04-complete
   - Verified <date>: server 306 pass, test:db 10 pass, client 37 pass, lint and build clean; restart check with fresh CSV and XLSX data and file hashes passed; orphan check clean.
 
-### Day 3 – Upload and validation (IN PROGRESS)
+### Day 3 – Upload and validation (COMPLETED)
 
 - [x] Step 1: branch, dependencies (SheetJS source verified), limits config
 - [x] Step 2: error codes + Factory Method skeleton (Parser, ParserCreator, column mapping)

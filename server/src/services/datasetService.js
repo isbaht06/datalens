@@ -4,6 +4,7 @@ import { isDatabaseConnected } from "../config/database.js";
 import { Dataset } from "../models/Dataset.js";
 import { datasetError } from "../utils/datasetErrors.js";
 import { paginate } from "../utils/pagination.js";
+import { isConnectionProblem, requireValidId, run } from "./dbGuards.js";
 import { loadDatasetRows } from "./datasetRows.js";
 import { inferColumnTypes } from "./profiling/inferColumnTypes.js";
 import {
@@ -16,41 +17,7 @@ import {
 // delete datasets. The model, the storage folder, the connection check and the logger can
 // be replaced, so tests run without MongoDB. In production the defaults are used.
 
-const DATASET_ID_PATTERN = /^[a-f0-9]{24}$/; // an ObjectId in text form
 const MAX_ORIGINAL_NAME_LENGTH = 255; // same limit as the Dataset model
-
-// Error names that mean "the database could not be reached" (not a bug in our data).
-const CONNECTION_ERROR_NAMES = new Set([
-  "MongoServerSelectionError",
-  "MongooseServerSelectionError",
-  "MongoNetworkError",
-  "MongoNetworkTimeoutError",
-]);
-
-function isConnectionProblem(error) {
-  return (
-    CONNECTION_ERROR_NAMES.has(error?.name) ||
-    /buffering timed out/i.test(error?.message ?? "")
-  );
-}
-
-// Runs one database operation and turns "cannot reach the database" into a 503.
-async function run(operation) {
-  try {
-    return await operation();
-  } catch (error) {
-    throw isConnectionProblem(error)
-      ? datasetError("DATABASE_UNAVAILABLE")
-      : error;
-  }
-}
-
-// A bad id is rejected before anything else, so it never reaches the database.
-function requireValidId(id) {
-  if (typeof id !== "string" || !DATASET_ID_PATTERN.test(id)) {
-    throw datasetError("INVALID_DATASET_ID");
-  }
-}
 
 // What the list shows for each dataset. Never includes storedFileName, limits or paths.
 const toSummary = (record) => ({
