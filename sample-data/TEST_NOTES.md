@@ -57,3 +57,33 @@ independently of the application code and are used from Day 5 onward to check th
 **constant_small.csv (3 rows)**
 
 - Score is constant (5): SD 0, IQR 0, no outliers, correlation skipped (zero variance).
+
+## Day 6 expected results (hand-calculated; asserted in server/tests/qualityStrategies.test.js)
+
+Row numbers are 1-based data rows (the header is not counted), the same numbers the Data Preview shows.
+
+**Missing values** (placeholders NA, N/A, NULL, NaN and blanks)
+
+| File | Missing cells | Per column | Rows with missing |
+| --- | --- | --- | --- |
+| quality_issues.csv | 5 of 40 (12.5%) | Customer 0, City 1, Age 3 (30%), Spend 1 | 5 (rows 2, 3, 4, 7, 8), 5 complete |
+| sales_small.csv | 0 | all 0 | 0 |
+
+**Duplicate rows** (all columns equal after trimming; first occurrence not counted)
+
+| File | Duplicates | Detail |
+| --- | --- | --- |
+| quality_issues.csv | 2 (20%) | row 5 repeats row 1 (Ayesha, Lahore, 28, 120); row 8 repeats row 2 (Bilal, Karachi, empty, 95) |
+| sales_small.csv, text_only.csv, outlier_scores.csv | 0 | |
+
+**IQR outliers** (fences Q1 - 1.5 x IQR and Q3 + 1.5 x IQR; linear-interpolation quartiles; a column needs at least 4 valid values and IQR > 0)
+
+| File / column | Q1 | Q3 | IQR | Lower fence | Upper fence | Outliers |
+| --- | --- | --- | --- | --- | --- | --- |
+| outlier_scores / Score | 53.5 | 57.5 | 4 | 47.5 | 63.5 | 1: value 140, row 11 (above) |
+| sales_small / Units | 3.75 | 6 | 2.25 | 0.375 | 9.375 | none |
+| sales_small / Revenue | 1900 | 3400 | 1500 | -350 | 5650 | none |
+| quality_issues / Age (7 valid) | 28.5 | 38 | 9.5 | 14.25 | 52.25 | none |
+| quality_issues / Spend (9 valid) | 95 | 150 | 55 | 12.5 | 232.5 | none |
+| constant_small / Score | | | | | | skipped: only 3 values |
+| text_only | | | | | | no numeric columns |

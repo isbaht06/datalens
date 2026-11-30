@@ -64,7 +64,7 @@ describe("analysis routes", () => {
     const run = assertSuccess(await request(env.app).post(`${API}/${id}/analyze`), 201);
     assert.equal(run.datasetId, id);
     assert.equal(run.version, 1);
-    assert.deepEqual(run.strategies, ["statistics"]);
+    assert.deepEqual(run.strategies, ["statistics", "missing", "duplicates", "outliers"]);
     const stats = run.results.statistics;
     assert.equal(stats.rowCount, 12);
     const units = stats.columns.find((c) => c.name === "Units");
@@ -75,6 +75,35 @@ describe("analysis routes", () => {
     const stored = assertSuccess(await request(env.app).get(`${API}/${id}/analysis`));
     assert.equal(stored.analysisId, run.analysisId);
     assert.deepEqual(stored.results, run.results);
+  });
+
+  test("one run also returns missing values, duplicates and outliers (quality_issues.csv)", async () => {
+    const env = await setup();
+    const id = await upload(env, "quality_issues.csv");
+    const { results } = assertSuccess(await request(env.app).post(`${API}/${id}/analyze`), 201);
+    assert.equal(results.missing.missingCells, 5);
+    assert.equal(results.duplicates.duplicateCount, 2);
+    assert.deepEqual(results.duplicates.examples.map((e) => e.rowNumber), [5, 8]);
+    assert.equal(results.outliers.totalOutliers, 0);
+    const stored = assertSuccess(await request(env.app).get(`${API}/${id}/analysis`));
+    assert.deepEqual(stored.results, results);
+  });
+
+  test("outlier_scores.csv through the API: Score outlier 140 at row 11", async () => {
+    const env = await setup();
+    const id = await upload(env, "outlier_scores.csv");
+    const { results } = assertSuccess(await request(env.app).post(`${API}/${id}/analyze`), 201);
+    assert.deepEqual(results.outliers.columns[0].examples, [{ rowNumber: 11, value: 140, side: "high" }]);
+  });
+
+  test("a saved Day 5 analysis (statistics only) is still returned unchanged", async () => {
+    const env = await setup();
+    const id = await upload(env, "sales_small.csv");
+    const day5 = { statistics: { rowCount: 12, columnCount: 5, columns: [] } };
+    await env.analysisModel.create({ datasetId: id, version: 1, strategies: ["statistics"], results: day5, durationMs: 1, computedAt: new Date() });
+    const stored = assertSuccess(await request(env.app).get(`${API}/${id}/analysis`));
+    assert.deepEqual(stored.results, day5);
+    assert.equal(stored.results.missing, undefined);
   });
 
   test("re-analysis adds version 2 and GET returns the newest", async () => {

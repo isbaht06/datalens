@@ -49,7 +49,7 @@ describe("Strategy pattern: AnalysisEngine (context)", () => {
     assert.throws(() => new AnalysisEngine([new RowCountStrategy(), new RowCountStrategy()]), /same key|use the key/);
   });
 
-  test("the default engine runs the statistics strategy", () => {
-    assert.deepEqual(createDefaultEngine().strategyKeys, ["statistics"]);
+  test("the default engine runs the Day 5 and Day 6 strategies", () => {
+    assert.deepEqual(createDefaultEngine().strategyKeys, ["statistics", "missing", "duplicates", "outliers"]);
   });
 });
