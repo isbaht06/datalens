@@ -1,17 +1,42 @@
 import { BarChart3, RefreshCw } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
 import EmptyState from "../../components/ui/EmptyState";
 import { formatUploadDate } from "../datasets/datasetProfile";
 import { ErrorPanel, LoadingPanel } from "../datasets/StatePanels";
+import AnalysisTabs from "./AnalysisTabs";
+import OutliersView from "./OutliersView";
+import QualityView from "./QualityView";
 import StatisticsView from "./StatisticsView";
+import { DEFAULT_TAB, hasOutlierResults, hasQualityResults, resolveTab } from "./tabRules";
 import { useAnalysis } from "./useAnalysis";
 
-// The Analysis screen content: loading, never analyzed, running, error and result states.
+// Shown instead of a tab whose results are missing: analyses saved on Day 5 have statistics only.
+function RerunNotice({ what, onRerun, running }) {
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-ink">
+        This analysis was saved before {what} existed. Re-run the analysis to add it. Your data and earlier results are kept.
+      </p>
+      <Button size="sm" icon={RefreshCw} loading={running} onClick={onRerun}>
+        Re-run analysis
+      </Button>
+    </Card>
+  );
+}
+
+// The Analysis screen content: loading, never analyzed, running, error and result states,
+// with Statistics, Data Quality and Outliers tabs (tab kept in the URL as ?tab=).
 // Rendered inside DatasetScope, so the dataset is known to exist.
 export default function AnalysisPanel({ datasetId }) {
   const { stored, run, start, neverAnalyzed, analysis } = useAnalysis(datasetId);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = resolveTab(searchParams.get("tab"));
   const running = run.status === "running";
+
+  const changeTab = (next) =>
+    setSearchParams(next === DEFAULT_TAB ? {} : { tab: next }, { replace: true });
 
   // First load of an earlier result.
   if (stored.status === "loading" && !analysis && !running) {
@@ -37,7 +62,7 @@ export default function AnalysisPanel({ datasetId }) {
           <EmptyState
             icon={BarChart3}
             title="This dataset has not been analyzed yet"
-            description="Run the analysis to calculate statistics for every column. It reads the original uploaded file, so the results match your data exactly."
+            description="Run the analysis to calculate statistics, missing values, duplicate rows and outliers. It reads the original uploaded file, so the results match your data exactly."
             action={
               <Button onClick={start} icon={BarChart3}>
                 Run analysis
@@ -48,6 +73,8 @@ export default function AnalysisPanel({ datasetId }) {
       </>
     );
   }
+
+  const { results } = analysis;
 
   // A result exists (stored, or just calculated).
   return (
@@ -67,7 +94,22 @@ export default function AnalysisPanel({ datasetId }) {
         <ErrorPanel title="The new analysis failed. The previous result is shown below." error={run.error} onRetry={start} />
       )}
 
-      <StatisticsView statistics={analysis.results.statistics} />
+      <AnalysisTabs active={tab} onChange={changeTab} />
+      <div id="analysis-tabpanel" role="tabpanel" aria-labelledby={`analysis-tab-${tab}`} className="space-y-6">
+        {tab === "statistics" && <StatisticsView statistics={results.statistics} />}
+        {tab === "quality" &&
+          (hasQualityResults(results) ? (
+            <QualityView missing={results.missing} duplicates={results.duplicates} />
+          ) : (
+            <RerunNotice what="missing-value and duplicate checks" onRerun={start} running={running} />
+          ))}
+        {tab === "outliers" &&
+          (hasOutlierResults(results) ? (
+            <OutliersView outliers={results.outliers} />
+          ) : (
+            <RerunNotice what="outlier detection" onRerun={start} running={running} />
+          ))}
+      </div>
     </div>
   );
 }

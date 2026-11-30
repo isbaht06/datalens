@@ -160,13 +160,16 @@ data, and new ones must be addable without editing the code that runs them.
 | Pattern role        | Class                                                                                   | File (server/src/services/analysis)      |
 | ------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Strategy (abstract) | `AnalysisStrategy`: `key` (getter), `analyze({ columns, rows })`                        | strategies/AnalysisStrategy.js           |
-| Concrete strategy   | `StatisticsStrategy` (Day 5); Day 6-7 add MissingValues, DuplicateRows, OutlierIqr, Correlation, Trend, CategoryPattern | strategies/StatisticsStrategy.js |
+| Concrete strategy   | `StatisticsStrategy` (Day 5), `MissingValuesStrategy`, `DuplicateRowsStrategy`, `OutlierIqrStrategy` (Day 6); Day 7 adds Correlation, Trend, CategoryPattern | strategies/*.js |
 | Context             | `AnalysisEngine`: holds the strategies, `run(context)` returns `{ [key]: result }`       | AnalysisEngine.js                        |
 | Client of the engine| `analysisService` (module behind the UML control class `AnalysisController`)             | services/analysisService.js, controllers/analysisController.js |
 
 - `createDefaultEngine()` (analysis/index.js) is the single place that lists the strategies in use.
 - The engine checks that every strategy extends `AnalysisStrategy` and has a unique key; it never reads a result.
 - `statisticsMath.js` holds the pure number helpers (quartiles, sample SD) used by `StatisticsStrategy`.
+- Day 6 added three concrete strategies with keys `missing`, `duplicates` and `outliers`; the only
+  engine-side change was three lines in `createDefaultEngine()`. `AnalysisEngine`, `AnalysisResult`
+  and the endpoints are unchanged, which is the point of the pattern.
 - Chart aggregation strategies (`ChartStrategy`: Bar, Line, Pie, Histogram, Scatter) follow on Day 7.
 
 ```mermaid
@@ -191,6 +194,9 @@ classDiagram
     +analyze(context) result
   }
   class StatisticsStrategy
+  class MissingValuesStrategy
+  class DuplicateRowsStrategy
+  class OutlierIqrStrategy
   class AnalysisResult {
     <<entity>>
     datasetId
@@ -203,6 +209,9 @@ classDiagram
   analysisService ..> AnalysisResult : creates
   AnalysisEngine o-- AnalysisStrategy : 1..*
   AnalysisStrategy <|-- StatisticsStrategy
+  AnalysisStrategy <|-- MissingValuesStrategy
+  AnalysisStrategy <|-- DuplicateRowsStrategy
+  AnalysisStrategy <|-- OutlierIqrStrategy
 ```
 
 Call flow of `POST /api/datasets/:id/analyze`: validate id, check database, load Dataset record, status
@@ -214,3 +223,6 @@ Day 6-7 analyses means new classes, not edits to the engine. *Abstract class in 
 the constructor refuses `new AnalysisStrategy()` and the members throw if not overridden (tested).
 *Strategy vs Factory Method?* Factory Method chooses which object to create (parser); Strategy chooses
 which algorithm to run on existing data. *Sample or population SD?* Sample (n - 1), documented in D49.
+*What is the outlier rule?* Tukey's IQR rule: flag values below Q1 - 1.5 x IQR or above Q3 + 1.5 x IQR; they
+are potential anomalies, not errors, and nothing is removed. *How are duplicates defined?* Rows equal in every
+column after trimming (all missing forms equal, case-sensitive); the first occurrence is not counted (D53).

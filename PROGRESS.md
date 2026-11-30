@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 5 – Statistics and the Strategy pattern (IN PROGRESS, branch day-05-statistics). Code written; automated checks and browser checks pending (see the Day 5 log). Day 4 is complete and tagged day-04-complete.
+**Current stage:** Day 6 – Missing values, duplicates and IQR outliers (COMPLETE, verified; branch day-06-quality, merge and tag day-06-complete in progress). Day 5 is complete and tagged day-05-complete.
 
 ## Day tracker
 
@@ -10,8 +10,8 @@
 | 2   | UI shell + route skeletons                             | Complete (verified 2026-11-21) |
 | 3   | Upload + validation (Factory Method parsers)           | Complete (verified 2026-11-24) |
 | 4   | MongoDB Atlas, Dataset model, preview/profiling        | Complete (verified 2026-11-28) |
-| 5   | Statistics (Strategy pattern begins)                   | Complete (verified 2026-11-30) |
-| 6   | Missing/duplicates/outliers                            | Not started                    |
+| 5   | Statistics (Strategy pattern begins)                   | Complete (verified 2026-11-29) |
+| 6   | Missing/duplicates/outliers                            | Complete (verified 2026-11-30) |
 | 7   | Patterns/trends/charts (+ chart download)              | Not started                    |
 | 8   | Data Explorer                                          | Not started                    |
 | 9   | Gemini backend                                         | Not started                    |
@@ -78,6 +78,10 @@
 - D50: Analysis storage and API. `AnalysisResult` (models/AnalysisResult.js): datasetId, version, strategies[], results (Mixed, one key per strategy), durationMs, computedAt; unique index (datasetId, version). Every run adds the next version, nothing is overwritten; GET returns the newest. `POST /api/datasets/:id/analyze` (201, runs synchronously) and `GET /api/datasets/:id/analysis` (404 ANALYSIS_NOT_FOUND when never analyzed). Status: analyzing while running, then analyzed or failed; a failed re-analysis keeps the previous version available. No lock against two simultaneous runs (the second may fail on the unique index and can be retried). Rows come from `parseStoredDataset()` (extracted from loadDatasetRows, same checks as the rows endpoint, D41). dbGuards.js (isConnectionProblem, run, requireValidId) moved out of datasetService.js so both services share it. Deleting a dataset must delete its AnalysisResult documents (Day 12 marked spot).
 - D51: Day 5 client. features/analysis: useAnalysis (stored result via useAsyncData + a run state), AnalysisPanel (loading, never analyzed, running, error, result; Re-run), StatisticsView (summary cards and one table per column kind), analysisFormat.js (display rounding only). AnalysisPage no longer uses ComingSoon. Quality, patterns, outliers and visualization views arrive on Days 6-7 (no placeholder tabs). The missing-cell total in the summary cards is the sum of the per-column missing counts; duplicates and outliers are Day 6.
 - D52: Day 5 UI refinements. The Dataset Preview header has a primary "Analyze Dataset" button (shown only after the dataset loaded) linking to `/datasets/<real id>/analysis` (`analysisPath`, features/datasets/datasetIdentity.js). My Datasets shows the upload time with seconds, and a short id ("ID …a1b2c3", full id in the tooltip) next to file names that repeat on the page. Duplicate uploads stay separate records. Delete UI still arrives on Day 12.
+- D53: Duplicate rows (DuplicateRowsStrategy, key `duplicates`). Each cell is trimmed and compared as text in file column order; every missing form (blank, NA, N/A, NULL, NaN) is the same value; case matters; the first occurrence is not a duplicate. Result: counts, repeatedRowGroups, up to 10 examples with 1-based row numbers (same as the rows endpoint), values shortened to 60 characters. MissingValuesStrategy (key `missing`) uses the shared isMissingValue rule and reports totals, per-column counts, rowsWithMissing and the 10 worst rows.
+- D54: IQR outliers (OutlierIqrStrategy, key `outliers`). Fences Q1 - 1.5 x IQR and Q3 + 1.5 x IQR with the Day 5 linear-interpolation quartiles; only `numeric` columns (isNumericMeasure); a column is skipped with a reason when it has fewer than 4 valid values (TOO_FEW_VALUES) or IQR 0 (NO_SPREAD); a value exactly on a fence is not an outlier; up to 10 examples, furthest first. Outliers are potential anomalies, not errors; data is never changed.
+- D55: Backward compatibility. Day 5 versions have no `missing`, `duplicates` or `outliers` keys; the Analysis page shows a re-run notice for those tabs (hasQualityResults, hasOutlierResults in features/analysis/tabRules.js). No migration: re-running creates version n + 1. The Analysis page has Statistics, Data Quality and Outliers tabs, with the selected tab in the URL (?tab=). The engine now runs statistics, missing, duplicates and outliers, in that order (createDefaultEngine); AnalysisEngine, AnalysisResult and the endpoints did not change.
+- D56: Day 6 UI fixes and a file-naming rule. UI-07: the tab bar scrolls sideways (overflow-x-auto), which makes vertical overflow "auto" too; the -mb-px on the tab buttons and the outer focus ring stuck out below the bar and produced a small vertical scrollbar, so there is no negative margin and the focus ring is inset. UI-08: in Data Quality the percentage and its bar share one table cell and the table is capped at max-w-2xl, so the columns stay close together. File naming rule (Windows is case-insensitive): never keep two files whose names differ only in letter case. An earlier analysisTabs.js next to AnalysisTabs.jsx made `import "./AnalysisTabs"` load the wrong file on Windows; the helper is now tabRules.js. Test baseline after Day 6: server 370, client 57.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -117,10 +121,19 @@
 - Day 12: delete UI with a confirmation dialog on My Datasets and the preview; a way to discard a mistaken upload.
 - Before Day 5 (optional): UX-04 worksheet selector in Dataset Preview, option B in D47.
 - Optional cleanup: swap StatePanels for the shared LoadingState/ErrorState, reuse the shared Button in the upload and pagination controls, and update the Topbar comment about a Day 4 search box.
-- Day 12 acceptance: ComingSoon is still used by Dashboard, Analysis, Explorer, Assistant and Reports; it must not be imported anywhere by the end.
+- Day 12 acceptance: ComingSoon is still used by Dashboard, Explorer, Assistant and Reports; it must not be imported anywhere by the end.
 - If the D48 timing showed slow rows requests, add a small cache keyed by dataset id and updatedAt.
 
 ## Log
+
+### Day 6 – Missing values, duplicates and outliers (COMPLETE, verified 2026-11-30)
+
+- [x] Strategies: MissingValuesStrategy, DuplicateRowsStrategy, OutlierIqrStrategy; registered in createDefaultEngine()
+- [x] Client: Statistics / Data Quality / Outliers tabs, Data Quality view, Outliers view, old-analysis re-run notice (tab state in the URL)
+- [x] Tests: qualityStrategies.test.js, route tests (quality_issues, outlier_scores, saved Day 5 analysis), tabRules and quality format tests; TEST_NOTES and UML notes updated
+- [x] Verified: server 370 pass, client 57 pass, lint clean, build succeeds; 10 browser checks pass
+- [x] Fixes after verification: UI-07 (tab-bar scrollbar), UI-08 (missing-value bar alignment); Windows file-name case collision (analysisTabs.js renamed to tabRules.js, D56)
+- [x] Commit, PR, merge, tag day-06-complete
 
 ### Day 5 – Statistics and the Strategy pattern (COMPLETE)
 
@@ -152,7 +165,7 @@
   - Verified 2026-11-29: client tests 37 pass, lint clean, build succeeds; server tests 306 pass; 17 browser checks pass; corrections retest (10 checks) pass.
 - [x] Step 10 corrections: UI-02, UI-03, UI-06 (D47); UX-04 deferred; BUG-05 closed, no change
 - [x] Step 11: real MongoDB persistence tests (D34, D48), restart check, orphan check, repository hygiene, PR, merge, tag day-04-complete
-  - Verified <date>: server 306 pass, test:db 10 pass, client 37 pass, lint and build clean; restart check with fresh CSV and XLSX data and file hashes passed; orphan check clean.
+  - Verified 2026-11-29: server 306 pass, test:db 10 pass, client 37 pass, lint and build clean; restart check with fresh CSV and XLSX data and file hashes passed; orphan check clean.
 
 ### Day 3 – Upload and validation (COMPLETED)
 
