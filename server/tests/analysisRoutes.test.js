@@ -64,7 +64,7 @@ describe("analysis routes", () => {
     const run = assertSuccess(await request(env.app).post(`${API}/${id}/analyze`), 201);
     assert.equal(run.datasetId, id);
     assert.equal(run.version, 1);
-    assert.deepEqual(run.strategies, ["statistics", "missing", "duplicates", "outliers"]);
+    assert.deepEqual(run.strategies, ["statistics", "missing", "duplicates", "outliers", "correlations", "trends", "patterns"]);
     const stats = run.results.statistics;
     assert.equal(stats.rowCount, 12);
     const units = stats.columns.find((c) => c.name === "Units");
