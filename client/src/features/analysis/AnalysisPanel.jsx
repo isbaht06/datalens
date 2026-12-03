@@ -1,4 +1,5 @@
 import { BarChart3, RefreshCw } from "lucide-react";
+import { Suspense, lazy } from "react";
 import { useSearchParams } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
@@ -9,8 +10,12 @@ import AnalysisTabs from "./AnalysisTabs";
 import OutliersView from "./OutliersView";
 import QualityView from "./QualityView";
 import StatisticsView from "./StatisticsView";
-import { DEFAULT_TAB, hasOutlierResults, hasQualityResults, resolveTab } from "./tabRules";
+import { DEFAULT_TAB, chartColumns, hasOutlierResults, hasPatternResults, hasQualityResults, resolveTab } from "./tabRules";
 import { useAnalysis } from "./useAnalysis";
+
+// The chart libraries are large, so the two tabs that draw charts load on first use only.
+const PatternsView = lazy(() => import("./PatternsView"));
+const VisualizationExplorer = lazy(() => import("../charts/VisualizationExplorer"));
 
 // Shown instead of a tab whose results are missing: analyses saved on Day 5 have statistics only.
 function RerunNotice({ what, onRerun, running }) {
@@ -27,7 +32,8 @@ function RerunNotice({ what, onRerun, running }) {
 }
 
 // The Analysis screen content: loading, never analyzed, running, error and result states,
-// with Statistics, Data Quality and Outliers tabs (tab kept in the URL as ?tab=).
+// with Statistics, Data Quality, Patterns & Trends, Outliers and Visualizations tabs
+// (tab kept in the URL as ?tab=).
 // Rendered inside DatasetScope, so the dataset is known to exist.
 export default function AnalysisPanel({ datasetId }) {
   const { stored, run, start, neverAnalyzed, analysis } = useAnalysis(datasetId);
@@ -62,7 +68,7 @@ export default function AnalysisPanel({ datasetId }) {
           <EmptyState
             icon={BarChart3}
             title="This dataset has not been analyzed yet"
-            description="Run the analysis to calculate statistics, missing values, duplicate rows and outliers. It reads the original uploaded file, so the results match your data exactly."
+            description="Run the analysis to calculate statistics, missing values, duplicate rows, outliers, correlations, trends and patterns. It reads the original uploaded file, so the results match your data exactly."
             action={
               <Button onClick={start} icon={BarChart3}>
                 Run analysis
@@ -103,12 +109,26 @@ export default function AnalysisPanel({ datasetId }) {
           ) : (
             <RerunNotice what="missing-value and duplicate checks" onRerun={start} running={running} />
           ))}
+        {tab === "patterns" &&
+          (hasPatternResults(results) ? (
+            <Suspense fallback={<LoadingPanel label="Loading charts…" />}>
+              <PatternsView correlations={results.correlations} trends={results.trends} patterns={results.patterns} />
+            </Suspense>
+          ) : (
+            <RerunNotice what="correlation, trend and pattern analysis" onRerun={start} running={running} />
+          ))}
         {tab === "outliers" &&
           (hasOutlierResults(results) ? (
             <OutliersView outliers={results.outliers} />
           ) : (
             <RerunNotice what="outlier detection" onRerun={start} running={running} />
           ))}
+        {/* Charts are calculated on demand from the file, so this tab works for every saved version. */}
+        {tab === "visualizations" && (
+          <Suspense fallback={<LoadingPanel label="Loading charts…" />}>
+            <VisualizationExplorer key={datasetId} datasetId={datasetId} columns={chartColumns(results)} />
+          </Suspense>
+        )}
       </div>
     </div>
   );

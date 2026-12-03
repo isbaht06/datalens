@@ -77,6 +77,11 @@ export async function deleteDataset(id) {
 // Newest stored analysis of a dataset. Rejects with code ANALYSIS_NOT_FOUND if never analyzed.
 export const getAnalysis = (id) => get(`/datasets/${encodeURIComponent(id)}/analysis`);
 
+// One chart, calculated on demand from the dataset's real rows. `params` come from
+// buildChartParams() (features/charts/chartRules.js). An unsuitable selection rejects with
+// code INVALID_CHART_REQUEST and a readable message.
+export const getChart = (id, params) => get(`/datasets/${encodeURIComponent(id)}/charts`, params);
+
 // Runs the analysis on the server and resolves to the new version. Large files can take a
 // while, so the timeout is longer than the 15 s default.
 export async function runAnalysis(id) {

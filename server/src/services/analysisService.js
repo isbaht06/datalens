@@ -5,9 +5,9 @@ import { Dataset } from "../models/Dataset.js";
 import { analysisError } from "../utils/analysisErrors.js";
 import { datasetError } from "../utils/datasetErrors.js";
 import { createDefaultEngine } from "./analysis/index.js";
+import { resolveColumns } from "./analysis/resolveColumns.js";
 import { parseStoredDataset } from "./datasetRows.js";
 import { isConnectionProblem, requireValidId, run } from "./dbGuards.js";
-import { inferColumnType } from "./profiling/inferColumnTypes.js";
 
 // Analysis service (Day 5): runs the analysis engine on the REAL rows of a stored dataset,
 // saves the result as a new AnalysisResult version, and keeps Dataset.status up to date
@@ -24,22 +24,6 @@ const toAnalysisDto = (doc) => ({
   strategies: [...(doc.strategies ?? [])],
   results: doc.results,
 });
-
-// Uses the type saved at upload (D44). Datasets saved before type inference have type null:
-// infer it from the rows instead. A column whose cells are all missing stays null.
-function resolveColumns(storedColumns, rows) {
-  return storedColumns.map((column) => ({
-    index: column.index,
-    name: column.name,
-    originalName: column.originalName,
-    type:
-      column.type ??
-      inferColumnType(
-        rows.map((row) => row[column.index]),
-        column.name,
-      ),
-  }));
-}
 
 export function createAnalysisService({
   datasetModel = Dataset,

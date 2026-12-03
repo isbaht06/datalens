@@ -193,4 +193,21 @@ write(
   ]),
 );
 
+// ---------- H: Day 7 patterns and trends (dated, two channels, three numeric columns) ----------
+// March 2024 is deliberately missing: it must appear as a gap, never as zero.
+const TRENDS_DEMO = [
+  ["Date", "Channel", "Visits", "Signups", "Bounce"],
+  ["2024-01-15", "Web", 100, 5, 40],
+  ["2024-01-28", "Mobile", 120, 6, 38],
+  ["2024-02-10", "Web", 130, 7, 41],
+  ["2024-02-20", "Mobile", 150, 8, 36],
+  ["2024-04-05", "Web", 170, 9, 39],
+  ["2024-04-18", "Mobile", 190, 10, 37],
+  ["2024-05-09", "Web", 210, 11, 42],
+  ["2024-05-30", "Mobile", 230, 12, 35],
+  ["2024-06-11", "Web", 250, 13, 40],
+  ["2024-06-25", "Mobile", 270, 14, 38],
+];
+write("trends_demo.csv", toCsv(TRENDS_DEMO));
+
 console.log(`Sample files written to ${OUTPUT_DIR}`);
