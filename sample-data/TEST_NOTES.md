@@ -87,3 +87,54 @@ Row numbers are 1-based data rows (the header is not counted), the same numbers 
 | quality_issues / Spend (9 valid) | 95 | 150 | 55 | 12.5 | 232.5 | none |
 | constant_small / Score | | | | | | skipped: only 3 values |
 | text_only | | | | | | no numeric columns |
+
+## Day 7: patterns, trends, correlation and charts
+
+All expected values below were calculated independently in Python (plain arithmetic, no JavaScript code) and
+are asserted in `server/tests/patternMath.test.js`, `patternStrategies.test.js`, `chartStrategies.test.js` and
+`chartRoutes.test.js`.
+
+**trends_demo.csv** (generated; 10 rows; Date, Channel, Visits, Signups, Bounce; March 2024 has no rows)
+
+| Check | Expected |
+| --- | --- |
+| Correlation Visits / Signups | r = 0.9986234811288692, n = 10, very strong positive |
+| Correlation Visits / Bounce | r = -0.1491303569410289, negligible |
+| Correlation Signups / Bounce | r = -0.1487044791289829, negligible |
+| Trend granularity | month (span 162 days), periods 2024-01 to 2024-06, 5 with data, 1 empty (2024-03 = null) |
+| Visits monthly average | 110, 140, (gap), 180, 220, 260; slope 28.72093023255814 per month, R2 0.9798438905306437, rising, +136.36% |
+| Signups monthly average | 5.5, 7.5, (gap), 9.5, 11.5, 13.5; slope 1.5116279069767442, R2 0.9825581395348837, rising |
+| Bounce monthly average | 39, 38.5, (gap), 38, 38.5, 39; slope -0.017441860465116275, R2 0.007475083056478402; fitted change 0.2% of the level, so flat |
+| Same Visits series with consecutive offsets 0-4 | slope 38 (differs: proves gaps use real positions) |
+| Channel x Visits | Mobile 192 (5 rows) vs Web 172 (5 rows), spread 20, overall mean 182 |
+
+**sales_small.csv** (12 rows)
+
+| Check | Expected |
+| --- | --- |
+| Correlation Units / Revenue | r = 0.6946242048812822, n = 12, strong |
+| Monthly Revenue sum (line chart) | 2024-01 6,500 (3 rows); 2024-02 7,400 (3); 2024-03 12,000 (4); 2024-04 7,200 (2) |
+| Revenue monthly average trend | 2166.67, 2466.67, 3000, 3600; slope 483.33, R2 0.979958051736192, rising |
+| Units monthly average trend | 4, 5, 4.5, 6; slope 0.55, R2 0.6914285714285714; fitted change 34% of the level, rising |
+| Daily granularity (line) | 99 days from 2024-01-05 to 2024-04-12, 12 with data, 87 gaps |
+| Bar: records by Region | North 4, East 3, South 3 (tie by label), West 2 |
+| Bar: sum of Revenue by Region | South 10,100; North 9,800; East 9,600; West 3,600 |
+| Bar: average of Revenue by Region | South 3,366.67; East 3,200; North 2,450; West 1,800 |
+| Bar: median of Revenue by Region | East 4,000; South 2,800; North 2,700; West 1,800 |
+| Bar: minimum of Revenue by Region | South 2,500; East 1,600; West 1,600; North 1,200 |
+| Pie: sum of Revenue by Region | total 33,100; South 30.51%, North 29.61%, East 29.00%, West 10.88%; limit 2 gives South, North, Other 13,200 |
+| Histogram: Revenue | min 1,200, max 4,800, Sturges 5 bins of width 720, counts 3, 3, 3, 2, 1 (sum 12) |
+| Scatter: Units vs Revenue | 12 points, r = 0.6946242048812822 (same as the Correlation tab) |
+| Region x Revenue comparison | South 3,366.67 (3), East 3,200 (3), North 2,450 (4), West 1,800 (2); highest South, lowest West |
+
+**Edge cases tested with inline data:** fewer than 5 complete pairs (TOO_FEW_PAIRS), constant column
+(NO_VARIANCE, also repeated 0.1), overflowing numbers (NON_FINITE), identifier columns excluded, 20-column cap
+(190 pairs), fewer than 4 periods (INSUFFICIENT_PERIODS), more than 500 periods, very wide calendar range (only
+populated periods listed), 2 date column / 5 measure caps, single-value and high-cardinality categories, 20
+comparison cap with 4 omitted, pie with a negative value / zero total / zero-valued groups, histogram with a
+constant column / fewer than 2 values / manual bins, scatter with 2,500 pairs thinned to 834 points (r from all
+2,500), missing and non-numeric cells skipped and counted, and results free of NaN/Infinity.
+
+**Performance check (run on your machine; no numbers were invented):** generate a 100,000-row CSV below 5 MB,
+upload it, then time `GET /api/datasets/<id>/charts?type=bar&x=1&y=4&agg=sum` and `POST .../analyze`. The
+commands are in the Day 7 delivery notes. Record the results in PROGRESS.md next to the D48 timing.

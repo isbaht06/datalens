@@ -226,3 +226,53 @@ which algorithm to run on existing data. *Sample or population SD?* Sample (n - 
 *What is the outlier rule?* Tukey's IQR rule: flag values below Q1 - 1.5 x IQR or above Q3 + 1.5 x IQR; they
 are potential anomalies, not errors, and nothing is removed. *How are duplicates defined?* Rows equal in every
 column after trimming (all missing forms equal, case-sensitive); the first occurrence is not counted (D53).
+
+## Day 7: more Strategy classes and the ChartStrategy hierarchy
+
+New `AnalysisStrategy` subclasses (registered in `createDefaultEngine()`, engine unchanged):
+`CorrelationStrategy` (key `correlations`), `TrendStrategy` (`trends`), `CategoryPatternStrategy` (`patterns`).
+A second Strategy family draws charts. It is separate because a chart takes options per request (columns,
+aggregation, top N, bins, granularity) while an analysis strategy takes none and runs once per analysis.
+
+```mermaid
+classDiagram
+  class AnalysisStrategy { <<abstract>> +key +analyze(context) }
+  AnalysisStrategy <|-- CorrelationStrategy
+  AnalysisStrategy <|-- TrendStrategy
+  AnalysisStrategy <|-- CategoryPatternStrategy
+  class ChartStrategy { <<abstract>> +type +build(context, request) }
+  ChartStrategy <|-- BarChartStrategy
+  ChartStrategy <|-- LineChartStrategy
+  ChartStrategy <|-- PieChartStrategy
+  ChartStrategy <|-- HistogramChartStrategy
+  ChartStrategy <|-- ScatterChartStrategy
+  class ChartBuilder { +types +build(request, context) }
+  ChartBuilder o-- ChartStrategy : 1..*
+  AnalysisController ..> chartService
+  chartService --> ChartBuilder : uses
+  chartService ..> Dataset : reads stored file
+  TrendStrategy ..> timeSeries : shares
+  LineChartStrategy ..> timeSeries : shares
+```
+
+Call flow of `GET /api/datasets/:id/charts`: validate id, parse and validate the query, check database, load
+the Dataset record, re-read the stored file (`parseStoredDataset`), resolve column types (`resolveColumns`),
+`ChartBuilder.build` picks the strategy by `type`, return the chart (nothing is stored).
+
+Mapping to the submitted diagram: `AnalysisController.generateCharts()` is served by the chart endpoint
+(`chartController` + `chartService`), `AnalysisController.detectPatterns()` by the three Day 7 analysis
+strategies. `AnalysisResult.charts` is not stored: charts are calculated on demand from the real rows, so the
+class diagram should show `AnalysisResult.patterns` (correlations, trends, patterns) and drop persisted charts
+or mark them as derived. Update on Day 13 (U4, U7).
+
+**Viva:** *Why a second Strategy hierarchy?* Chart building needs request options; analysis strategies do not.
+Both hide an interchangeable algorithm behind one interface and are chosen by a context object
+(`AnalysisEngine`, `ChartBuilder`). *Why calculate charts on the server?* One aggregation policy, so a chart and
+a table of the same column can never disagree (tested), and the browser never receives all rows.
+*Why are missing months gaps, not zeros?* A zero is a claim ("no sales"); a gap says "no data". *Why is a trend
+not a forecast?* It describes past periods with a fitted line; nothing is extrapolated. *Why can a flat trend
+have R2 = 1?* A line can fit perfectly and still change by 0.4%; the rule checks the size of the change first.
+*Correlation vs causation?* r measures how closely two columns move together in a straight line; it cannot say
+why. *Why Pearson?* It is the standard linear measure for numeric columns; it is skipped for constant columns and
+fewer than 5 complete pairs. *How is the PNG made?* The Recharts SVG is serialized, drawn on a canvas with the
+title and legend, and saved with `toBlob`.
