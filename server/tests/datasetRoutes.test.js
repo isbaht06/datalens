@@ -289,9 +289,9 @@ describe("dataset routes: full flows (real service, fake model, temporary folder
     assert.equal(rows.limit, 50);
     assert.equal(rows.totalRows, 3);
     assert.deepEqual(rows.rows, [
-      { rowNumber: 1, values: ["1", "t1"] },
-      { rowNumber: 2, values: ["2", "t2"] },
-      { rowNumber: 3, values: ["3", "t3"] },
+      { rowNumber: 1, values: ["1", "t1"], missing: [] },
+      { rowNumber: 2, values: ["2", "t2"], missing: [] },
+      { rowNumber: 3, values: ["3", "t3"], missing: [] },
     ]);
 
     assert.ok((await fs.readFile(storedPath(env, id))).equals(original));

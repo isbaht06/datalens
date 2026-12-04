@@ -1,4 +1,5 @@
 import { sendSuccess } from "../utils/response.js";
+import { parseExplorerQuery } from "../services/explorer/explorerQuery.js";
 import { uploadError } from "../utils/uploadErrors.js";
 import { config } from "../config/env.js";
 import {
@@ -84,13 +85,23 @@ export function createGetDataset(datasetService) {
 }
 
 // GET /api/datasets/:id/rows?page=&limit=   (real rows from the stored file, decision D41)
+// Day 8 adds optional search, searchColumn, filters, sortBy, sortDir and hasMissing; without
+// them the response is the same as before (plus additive fields).
 export function createGetDatasetRows(datasetService) {
   return async function getDatasetRows(req, res) {
     const paging = parsePagination(req.query, ROWS_PAGINATION); // 400 if invalid
+    const request = parseExplorerQuery(req.query); // 400 INVALID_EXPLORER_QUERY if invalid
     sendSuccess(
       res,
-      await datasetService.getDatasetRows(req.params.id, paging),
+      await datasetService.getDatasetRows(req.params.id, paging, request),
     );
+  };
+}
+
+// GET /api/datasets/:id/columns   (per-column details for the Data Explorer, Day 8)
+export function createGetDatasetColumns(datasetService) {
+  return async function getDatasetColumns(req, res) {
+    sendSuccess(res, await datasetService.getDatasetColumns(req.params.id));
   };
 }
 

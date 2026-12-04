@@ -87,8 +87,8 @@ describe("loadDatasetRows: paging real rows", () => {
       result.rows.map((row) => row.rowNumber),
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     );
-    assert.deepEqual(result.rows[0], { rowNumber: 1, values: ["1", "t1"] });
-    assert.deepEqual(result.rows[9], { rowNumber: 10, values: ["10", "t10"] });
+    assert.deepEqual(result.rows[0], { rowNumber: 1, values: ["1", "t1"], missing: [] });
+    assert.deepEqual(result.rows[9], { rowNumber: 10, values: ["10", "t10"], missing: [] });
   });
 
   test("a middle page continues the numbering", async () => {
@@ -148,9 +148,9 @@ describe("loadDatasetRows: paging real rows", () => {
 
     assert.equal(result.totalRows, 3);
     assert.deepEqual(result.rows, [
-      { rowNumber: 1, values: ["1", "x"] },
-      { rowNumber: 2, values: ["2", "y"] },
-      { rowNumber: 3, values: ["3", "z"] },
+      { rowNumber: 1, values: ["1", "x"], missing: [] },
+      { rowNumber: 2, values: ["2", "y"], missing: [] },
+      { rowNumber: 3, values: ["3", "z"], missing: [] },
     ]);
   });
 });
