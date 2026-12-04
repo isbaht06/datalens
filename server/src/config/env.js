@@ -34,6 +34,12 @@ export const config = Object.freeze({
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   mongodbUri: process.env.MONGODB_URI || "", // used from Day 4
   geminiApiKey: process.env.GEMINI_API_KEY || "", // server-only secret, used from Day 9
+  // Gemini model (configurable because Google retires models; check it with `npm run smoke:gemini`).
+  geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+  // Total time allowed for one question, including its server-side calculations.
+  geminiTimeoutMs: readPositiveNumber("GEMINI_TIMEOUT_MS", 30000),
+  // Hard limit for the dataset context sent to Gemini (characters).
+  aiMaxContextChars: readPositiveNumber("AI_MAX_CONTEXT_CHARS", 24000),
   maxUploadMb: readPositiveNumber("MAX_UPLOAD_MB", 5),
   // Dataset size limits keep parsing within memory for small and medium datasets.
   maxRows: readPositiveNumber("MAX_ROWS", 100000),
