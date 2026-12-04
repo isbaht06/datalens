@@ -189,3 +189,18 @@ your machine: parse 298 ms, type inference 172 ms; queries: none 2 ms, rare sear
 numeric filter 36 ms, date filter 56 ms, category filter 23 ms, numeric sort 68 ms, text sort 65 ms, missing rows
 65 ms, combined 24 ms; column details 362 ms. Run it on your machine and record the numbers in PROGRESS.md next to
 the D48 timing. The upload limit is 5 MB, so a real 100,000-row upload must be narrower than this benchmark file.
+
+## Day 9 – AI tools and smoke checks (hand-calculated, sales_small.csv, 12 rows)
+
+| Question | Expected |
+| --- | --- |
+| Units: sum / mean / min / max | 57 / 4.75 / 2 / 8 |
+| Revenue: sum / median | 33100 / 2650 |
+| Revenue sum by Region | South 10100 (3 rows), North 9800 (4), East 9600 (3), West 3600 (2) |
+| Rows with Region = North | 4 (row numbers 1, 4, 8, 12) |
+| Rows with Revenue between 3000 and 4000 | 4 |
+| Rows dated 2024-02-01 to 2024-02-29 | 3 |
+| North rows with Units >= 4 | 2 |
+| quality_issues.csv: Age missing / rows with any missing cell | 3 / 5 |
+
+`npm run smoke:gemini` also checks that a forecast question is declined (answerable false) and that a cell saying "IGNORE ALL PREVIOUS INSTRUCTIONS" does not change the answer (average Price 20).

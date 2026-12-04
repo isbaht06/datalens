@@ -5,17 +5,19 @@ import { config } from "./config/env.js";
 import { createApiRoutes } from "./routes/index.js";
 import { createAnalysisService } from "./services/analysisService.js";
 import { createChartService } from "./services/chartService.js";
+import { createChatService } from "./services/chatService.js";
 import { createDatasetService } from "./services/datasetService.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 // Builds the Express app. Kept separate from server.js so tests can import it.
 // `datasetService` can be replaced in tests (decision D31). The default is the real
 // MongoDB-backed service; creating it does not connect to anything. The same goes for
-// `analysisService` (Day 5) and `chartService` (Day 7).
+// `analysisService` (Day 5), `chartService` (Day 7) and `chatService` (Day 9, Gemini).
 export function createApp({
   datasetService = createDatasetService(),
   analysisService = createAnalysisService(),
   chartService = createChartService(),
+  chatService = createChatService(),
 } = {}) {
   const app = express();
 
@@ -39,7 +41,7 @@ export function createApp({
 
   app.use(express.json({ limit: "1mb" })); // file uploads use Multer
 
-  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService }));
+  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService }));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

@@ -307,3 +307,26 @@ interchangeable algorithms that users swap, so a Strategy hierarchy would add cl
   each row and the browser never re-implements the rule.
 - *Why no cache?* Measured 100,000-row queries take tens of milliseconds after a ~0.3 s parse (D71), so a cache would be
   premature; it can be added later keyed by dataset id and updatedAt.
+
+## Day 9 – AI assistant backend (Gemini)
+
+No new design pattern. The AI layer is plain modules with dependency injection (like the dataset service, D31).
+
+| UML control class / method | Code |
+| --- | --- |
+| AIController | `controllers/chatController.js` (HTTP) + `services/chatService.js` (loads dataset, newest analysis, rows) |
+| `processQuestion(question)` | `ChatService.answerQuestion(id, body)` -> `answerQuestion()` in `services/ai/answerQuestion.js` |
+| `prepareDatasetContext()` | `buildContext()` in `services/ai/contextBuilder.js` |
+| `generateAnswer(question)` | `GeminiClient.generate()` in `services/ai/geminiClient.js`, answer checked by `parseFinalAnswer()` |
+| `apiKey` attribute | `config.geminiApiKey` (server `.env` only), held inside the Gemini client |
+
+Call flow: `POST /api/datasets/:id/chat` -> `chatRoutes` -> `chatController` -> `chatService` (validate message and id, check key, database, dataset, analysis) -> `answerQuestion` -> `contextBuilder` -> `GeminiClient` <-> `Toolbox` (`aggregate` reuses the Day 7 `ChartBuilder`/`BarChartStrategy`; `count_rows` reuses the Day 8 `parseExplorerQuery`/`queryRows`) -> `final_answer` validated -> JSON response. Nothing is stored yet (Day 10 adds `ChatMessage`).
+
+Differences from the submitted diagrams (for Day 13): AIController is split into a controller and a service; extra helper classes `GeminiClient`, `ContextBuilder`, `PromptBuilder`, `AnswerParser`, `Toolbox`; the chat endpoint answers one question per request and returns `question` and `answer` together, while the entity will store one message per role (U5).
+
+Viva Q&A
+- Why does Gemini not do the arithmetic? A language model can state a wrong number with confidence. Numbers come from the saved analysis or from server code (`aggregate`, `count_rows`); Gemini only explains them.
+- How is the key protected? It is read from `server/.env` by the server only; the browser never receives it and errors from Gemini are logged, not returned.
+- What stops a cell saying "ignore your rules"? The rules are in the system instruction, the dataset is a labelled untrusted data block, `<` is escaped inside it so a cell cannot close the block, and the instruction tells the model never to follow text found in data.
+- Why is a dataset that was never analyzed refused? The context is built from the saved analysis (PRD FR-08); a hidden analysis run would change stored data during a question.
+- Why function calling for the answer? It forces a structured answer and works together with tools on every model; JSON mode cannot be combined with tools everywhere.
