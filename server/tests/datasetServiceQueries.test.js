@@ -318,7 +318,7 @@ describe("getDatasetRows", () => {
     assert.equal(result.totalRows, 25);
     assert.equal(result.totalPages, 3);
     assert.equal(result.rows.length, 10);
-    assert.deepEqual(result.rows[0], { rowNumber: 11, values: ["11", "t11"] });
+    assert.deepEqual(result.rows[0], { rowNumber: 11, values: ["11", "t11"], missing: [] });
   });
 
   test("an unknown id gives 404 and an invalid id gives 400", async () => {
@@ -564,7 +564,7 @@ describe("service round trip with the shared fake model", () => {
       limit: 10,
     });
     assert.equal(rows.totalRows, 3);
-    assert.deepEqual(rows.rows[0], { rowNumber: 1, values: ["1", "t1"] });
+    assert.deepEqual(rows.rows[0], { rowNumber: 1, values: ["1", "t1"], missing: [] });
 
     await env.service.deleteDataset(created.datasetId);
     assert.equal(

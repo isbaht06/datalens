@@ -276,3 +276,34 @@ have R2 = 1?* A line can fit perfectly and still change by 0.4%; the rule checks
 why. *Why Pearson?* It is the standard linear measure for numeric columns; it is skipped for constant columns and
 fewer than 5 complete pairs. *How is the PNG made?* The Recharts SVG is serialized, drawn on a canvas with the
 title and legend, and saved with `toBlob`.
+
+## Day 8: Data Explorer (no new design pattern)
+
+Day 8 adds behaviour, not a new pattern. It reuses the two patterns that already exist and keeps the
+Decorator for Day 11.
+
+| Piece | Code | Role |
+| --- | --- | --- |
+| Factory Method (reused) | `parseStoredDataset()` -> `ParserCreator` -> `Parser` | Re-reads the stored original file on every rows/columns request (D41) |
+| Strategy (reused) | `StatisticsStrategy.analyze()` | `GET /columns` calls it directly, so column numbers equal the Analysis tab |
+| New control-side modules | `ExplorerQuery` (`parseExplorerQuery`), `QueryRows` (`queryRows`), `ColumnDetails` (`buildColumnDetails`) | Plain modules with functions, no inheritance, no abstract class |
+| New boundary pages | `DataExplorerPage` -> `ExplorerPanel` -> `RecordsView`, `ColumnExplorer`, `RowDetailDrawer`, `FilterEditor`, `SearchBox`, `ColumnMenu` | Extra boundary classes for the class diagram footnote (U8) |
+
+**Call flow of `GET /api/datasets/:id/rows?search=&filters=&sortBy=`:**
+`datasetRoutes` -> `createGetDatasetRows` (controller) -> `parsePagination`, `parseExplorerQuery` (400 on a bad
+query) -> `DatasetService.getDatasetRows` -> `loadDatasetRows` -> `parseStoredDataset` (Factory Method) ->
+`queryRows` (filters + search + hasMissing, then sort, then page) -> JSON with original row numbers.
+
+**Why plain functions for the filters:** each column type needs a different test (numbers by range, dates by
+time, text by equals/contains). That is one small `type -> predicate` choice built once per request, not a family of
+interchangeable algorithms that users swap, so a Strategy hierarchy would add classes without adding value.
+
+**Viva Q&A**
+- *Does search only look at the page on screen?* No. The server re-reads the whole stored file, filters and sorts all
+  rows, and only then cuts the page. `totalRows` is the number of matches.
+- *Why is the filter one JSON parameter?* Express 5 uses the simple query parser, which cannot read `filters[0][op]`;
+  a JSON array is explicit, size-limited and validated.
+- *Where is "missing" defined?* Once, in `utils/missingValues.js`; the server sends the missing column indexes of
+  each row and the browser never re-implements the rule.
+- *Why no cache?* Measured 100,000-row queries take tens of milliseconds after a ~0.3 s parse (D71), so a cache would be
+  premature; it can be added later keyed by dataset id and updatedAt.

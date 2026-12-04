@@ -85,7 +85,9 @@ function Scope({ id, title, children }) {
         />
       )}
 
-      {dataset.status === "success" && children}
+      {/* children may be a function that receives the loaded dataset (the Data Explorer uses it). */}
+      {dataset.status === "success" &&
+        (typeof children === "function" ? children(dataset.data) : children)}
     </>
   );
 }

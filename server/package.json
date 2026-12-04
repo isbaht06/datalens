@@ -12,7 +12,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "test:db": "node --test tests-db/persistence.realdb.js",
-    "fixtures": "node scripts/generateFixtures.js"
+    "fixtures": "node scripts/generateFixtures.js",
+    "bench:explorer": "node scripts/benchmarkExplorer.js"
   },
   "keywords": [],
   "author": "",

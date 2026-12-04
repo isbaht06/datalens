@@ -10,6 +10,8 @@ export function createFakeDatasetService(overrides = {}) {
     listDatasets: [],
     getDataset: [],
     getDatasetRows: [],
+    getDatasetRowsRequests: [], // the parsed Explorer request of each rows call (Day 8)
+    getDatasetColumns: [],
     deleteDataset: [],
   };
 
@@ -45,9 +47,10 @@ export function createFakeDatasetService(overrides = {}) {
       return { datasetId: id };
     },
 
-    async getDatasetRows(id, paging) {
+    async getDatasetRows(id, paging, request = null) {
       calls.getDatasetRows.push({ id, ...paging });
-      if (overrides.getDatasetRows) return overrides.getDatasetRows(id, paging);
+      calls.getDatasetRowsRequests.push(request);
+      if (overrides.getDatasetRows) return overrides.getDatasetRows(id, paging, request);
       return {
         datasetId: id,
         sheetName: null,
@@ -57,6 +60,12 @@ export function createFakeDatasetService(overrides = {}) {
         totalPages: 0,
         rows: [],
       };
+    },
+
+    async getDatasetColumns(id) {
+      calls.getDatasetColumns.push(id);
+      if (overrides.getDatasetColumns) return overrides.getDatasetColumns(id);
+      return { datasetId: id, sheetName: null, rowCount: 0, columnCount: 0, columns: [] };
     },
 
     async deleteDataset(id) {

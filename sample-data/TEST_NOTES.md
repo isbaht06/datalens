@@ -138,3 +138,54 @@ constant column / fewer than 2 values / manual bins, scatter with 2,500 pairs th
 **Performance check (run on your machine; no numbers were invented):** generate a 100,000-row CSV below 5 MB,
 upload it, then time `GET /api/datasets/<id>/charts?type=bar&x=1&y=4&agg=sum` and `POST .../analyze`. The
 commands are in the Day 7 delivery notes. Record the results in PROGRESS.md next to the D48 timing.
+
+## Day 8: Data Explorer expected values (counted by hand)
+
+**quality_issues.csv** (10 rows; columns Customer, City, Age, Spend; row numbers are 1-based file records).
+Cells: 1 Ayesha/Lahore/28/120; 2 Bilal/Karachi/-/95; 3 Chen/-/35/210; 4 Dina/Lahore/41/-; 5 Ayesha/Lahore/28/120;
+6 Farid/Quetta/52/80; 7 Gul/Karachi/-/150; 8 Bilal/Karachi/-/95; 9 Hira/Lahore/33/175; 10 Imran/Multan/29/60.
+
+| Request | Expected rows (original numbers) |
+| --- | --- |
+| search `lahore` (any case) | 1, 4, 5, 9 (4 of 10); with page size 2: page 1 = 1, 4; page 2 = 5, 9 |
+| search `bil` in Customer only | 2, 8; the same search in City finds nothing |
+| search `120` | 1, 5 |
+| Age between 30 and 50 | 3, 4, 9 |
+| Age min 40 / Age max 28 | 4, 6 / 1, 5 (28 included) |
+| Age missing / Age present | 2, 7, 8 / 7 rows |
+| City equals `Lahore` / `lahore` | 1, 4, 5, 9 / none (case-sensitive) |
+| City contains `KARA` | 2, 7, 8 |
+| City = Lahore AND Spend between 100 and 200 | 1, 5, 9 (row 4 has no Spend) |
+| rows with missing values | 2, 3, 4, 7, 8 |
+| Spend ascending | 10, 6, 2, 8, 1, 5, 7, 9, 3, then 4 (missing last) |
+| Spend descending | 3, 9, 7, 1, 5, 2, 8, 6, 10, then 4 |
+| Age ascending / descending | 1, 5, 10, 9, 3, 4, 6, 2, 7, 8 / 6, 4, 3, 9, 10, 1, 5, 2, 7, 8 |
+| City ascending | 2, 7, 8 (Karachi), 1, 4, 5, 9 (Lahore), 10 (Multan), 6 (Quetta), 3 (missing) |
+| City = Lahore, Spend descending, page size 2 | page 1 = 9, 1; page 2 = 5, 4 (4 matches) |
+| Column details | Age: 7 valid, 3 missing (30%), min 28, max 52, mean 35.14, median 33; Spend: 9 valid, 1 missing; City distinct values Karachi, Lahore, Multan, Quetta |
+
+**sales_small.csv** (12 rows; Date, Region, Product, Units, Revenue)
+
+| Request | Expected rows |
+| --- | --- |
+| Date between 2024-02-01 and 2024-02-29 | 4, 5, 6 |
+| Date up to 2024-01-19 (that day included) | 1, 2, 3 |
+| Units between 5 and 6 | 2, 4, 7, 10 |
+| Region equals North | 1, 4, 8, 12 |
+| Revenue descending | 10, 7, 11, 12, 4, 6, 2, 1, 9, 3, 5, 8 (rows 7 and 11 tie, file order) |
+| Date descending | 12, 11, ..., 1 |
+
+**Edge cases tested with inline data:** placeholders NA, N/A, null and NaN count as missing for the filter, the
+highlight and `hasMissing`, and NA is still found by search; blank-only text (" ") is missing; XLSX native numbers
+and booleans are searched by their text and keep their original values; numbers sort as numbers (9 before 10);
+`A a B b` text order; boolean order; identifier columns filtered as text; an all-empty column accepts only
+missing/present; a legacy dataset with type null is re-inferred; every invalid parameter (search over 100
+characters, repeated parameters, bad sort direction, bad JSON, more than 10 filters, duplicate column, reversed
+range, wrong operator for the type, unknown column) gives 400 INVALID_EXPLORER_QUERY; database down gives 503 only
+for a valid query; unknown dataset 404; a page past the end is 200 with no rows.
+
+**Performance (`npm run bench:explorer`, 100,000 rows x 8 columns, 6.1 MB generated in memory).** Sandbox run, not
+your machine: parse 298 ms, type inference 172 ms; queries: none 2 ms, rare search 31 ms, frequent search 24 ms,
+numeric filter 36 ms, date filter 56 ms, category filter 23 ms, numeric sort 68 ms, text sort 65 ms, missing rows
+65 ms, combined 24 ms; column details 362 ms. Run it on your machine and record the numbers in PROGRESS.md next to
+the D48 timing. The upload limit is 5 MB, so a real 100,000-row upload must be narrower than this benchmark file.

@@ -2,6 +2,10 @@ import { readOriginalFile } from "./storage/fileStorage.js";
 import { getParserCreator } from "./parsing/parserSelector.js";
 import { datasetError } from "../utils/datasetErrors.js";
 import { paginate } from "../utils/pagination.js";
+import { resolveColumns } from "./analysis/resolveColumns.js";
+import { inferColumnTypes } from "./profiling/inferColumnTypes.js";
+import { isActiveRequest } from "./explorer/explorerQuery.js";
+import { describeRequest, missingIndexes, queryRows } from "./explorer/queryRows.js";
 
 // Reads one page of a dataset's REAL rows (decisions D29 and D41).
 //
@@ -56,15 +60,43 @@ export async function parseStoredDataset(record, { baseDir, logger = console } =
  * @param {{page: number, limit: number}} paging  Already validated (see utils/pagination.js).
  * @param {{baseDir?: string, logger?: {error: Function}}} [options]  Tests pass a temporary
  *   folder and a quiet logger. Production uses the configured upload folder and console.
+ * @param {object|null} [request]  Data Explorer request from parseExplorerQuery (Day 8):
+ *   search, filters, sort. null or an empty request keeps the original behaviour exactly.
  * @returns {Promise<{sheetName: string|null, page: number, limit: number,
- *   totalRows: number, totalPages: number, rows: Array<{rowNumber: number, values: Array}>}>}
+ *   totalRows: number, totalPages: number, totalDatasetRows: number,
+ *   rows: Array<{rowNumber: number, values: Array, missing: number[]}>}>}
+ *   With a request, `totalRows` is the number of MATCHING rows and `appliedQuery` is added.
  */
 export async function loadDatasetRows(
   record,
   { page, limit },
   { baseDir, logger = console } = {},
+  request = null,
 ) {
   const parsed = await parseStoredDataset(record, { baseDir, logger });
+
+  // Day 8: search, filters and sort run over ALL parsed rows, then the page is cut.
+  if (isActiveRequest(request)) {
+    // Types saved at upload; datasets saved before type detection are re-inferred (D44).
+    const columns = record.columns?.length
+      ? resolveColumns(record.columns, parsed.rows)
+      : inferColumnTypes(parsed.columns, parsed.rows);
+    const { totalMatching, items } = queryRows(
+      { columns, rows: parsed.rows },
+      request,
+      { page, limit },
+    );
+    return {
+      sheetName: parsed.sheetName,
+      page,
+      limit,
+      totalRows: totalMatching,
+      totalPages: paginate({ page, limit, totalItems: totalMatching }).totalPages,
+      totalDatasetRows: parsed.rowCount,
+      appliedQuery: describeRequest(request),
+      rows: items,
+    };
+  }
 
   const { totalItems, totalPages, skip } = paginate({
     page,
@@ -73,7 +105,11 @@ export async function loadDatasetRows(
   });
   const rows = parsed.rows
     .slice(skip, skip + limit) // a page past the end simply gives an empty list
-    .map((values, offset) => ({ rowNumber: skip + offset + 1, values }));
+    .map((values, offset) => ({
+      rowNumber: skip + offset + 1,
+      values,
+      missing: missingIndexes(values, parsed.columns), // additive field (Day 8)
+    }));
 
   return {
     sheetName: parsed.sheetName,
@@ -81,6 +117,7 @@ export async function loadDatasetRows(
     limit,
     totalRows: totalItems,
     totalPages,
+    totalDatasetRows: parsed.rowCount, // additive field (Day 8)
     rows,
   };
 }

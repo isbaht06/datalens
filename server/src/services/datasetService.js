@@ -5,7 +5,9 @@ import { Dataset } from "../models/Dataset.js";
 import { datasetError } from "../utils/datasetErrors.js";
 import { paginate } from "../utils/pagination.js";
 import { isConnectionProblem, requireValidId, run } from "./dbGuards.js";
-import { loadDatasetRows } from "./datasetRows.js";
+import { loadDatasetRows, parseStoredDataset } from "./datasetRows.js";
+import { resolveColumns } from "./analysis/resolveColumns.js";
+import { buildColumnDetails } from "./explorer/columnDetails.js";
 import { inferColumnTypes } from "./profiling/inferColumnTypes.js";
 import {
   buildStoredFileName,
@@ -156,8 +158,11 @@ export function createDatasetService({
       return toDetail(await findRecord(id));
     },
 
-    /** One page of the dataset's real rows, re-read from the stored original file (D41). */
-    async getDatasetRows(id, { page, limit }) {
+    /**
+     * One page of the dataset's real rows, re-read from the stored original file (D41).
+     * `request` (Day 8) is the parsed Explorer query: search, filters and sort over ALL rows.
+     */
+    async getDatasetRows(id, { page, limit }, request = null) {
       requireValidId(id);
       assertConnected();
       const record = await findRecord(id);
@@ -165,8 +170,26 @@ export function createDatasetService({
         record,
         { page, limit },
         { baseDir, logger },
+        request,
       );
       return { datasetId: String(record._id), ...result };
+    },
+
+    /**
+     * Per-column details for the Data Explorer (Day 8): the Day 5 statistics, calculated on
+     * demand from the stored file, so no saved analysis is needed. Nothing is stored.
+     */
+    async getDatasetColumns(id) {
+      requireValidId(id);
+      assertConnected();
+      const record = await findRecord(id);
+      const parsed = await parseStoredDataset(record, { baseDir, logger });
+      const columns = resolveColumns(record.columns, parsed.rows);
+      return {
+        datasetId: String(record._id),
+        sheetName: parsed.sheetName,
+        ...buildColumnDetails({ columns, rows: parsed.rows }),
+      };
     },
 
     /**

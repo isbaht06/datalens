@@ -64,9 +64,15 @@ export const getDatasets = ({ page = 1, limit = 10 } = {}) =>
 // One dataset's metadata and column profile (including the detected column types).
 export const getDataset = (id) => get(`/datasets/${encodeURIComponent(id)}`);
 
-// One page of the dataset's real rows: { rows: [{ rowNumber, values }], page, totalRows, ... }.
-export const getDatasetRows = (id, { page = 1, limit = 25 } = {}) =>
-  get(`/datasets/${encodeURIComponent(id)}/rows`, { page, limit });
+// One page of the dataset's real rows: { rows: [{ rowNumber, values, missing }], page, totalRows, ... }.
+// `params` may also carry the Data Explorer options (search, searchColumn, sortBy, sortDir,
+// filters, hasMissing), see features/explorer/explorerQuery.js; the server applies them to
+// ALL rows and totalRows is then the number of matching rows.
+export const getDatasetRows = (id, params = {}) =>
+  get(`/datasets/${encodeURIComponent(id)}/rows`, { page: 1, limit: 25, ...params });
+
+// Per-column details for the Data Explorer (type, valid/missing counts, statistics, values).
+export const getDatasetColumns = (id) => get(`/datasets/${encodeURIComponent(id)}/columns`);
 
 // Deletes a dataset and its stored file. Resolves to { datasetId, deleted: true }.
 export async function deleteDataset(id) {
