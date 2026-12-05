@@ -204,7 +204,11 @@ describe("real MongoDB persistence (database datalens_test)", () => {
     const page = await service.getDatasetRows(csvId, { page: 2, limit: 10 });
     assert.equal(page.totalRows, 25);
     assert.equal(page.totalPages, 3);
-    assert.deepEqual(page.rows[0], { rowNumber: 11, values: ["11", "t11"] });
+    assert.deepEqual(page.rows[0], {
+      rowNumber: 11,
+      values: ["11", "t11"],
+      missing: [],
+    });
     assert.equal(page.rows.length, 10);
 
     const feb = await service.getDatasetRows(xlsxId, { page: 1, limit: 10 });

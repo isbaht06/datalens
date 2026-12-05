@@ -6,6 +6,7 @@ import { createApiRoutes } from "./routes/index.js";
 import { createAnalysisService } from "./services/analysisService.js";
 import { createChartService } from "./services/chartService.js";
 import { createChatService } from "./services/chatService.js";
+import { createConversationService } from "./services/conversationService.js";
 import { createDatasetService } from "./services/datasetService.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
@@ -13,11 +14,14 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 // `datasetService` can be replaced in tests (decision D31). The default is the real
 // MongoDB-backed service; creating it does not connect to anything. The same goes for
 // `analysisService` (Day 5), `chartService` (Day 7) and `chatService` (Day 9, Gemini).
+// `conversationService` (Day 10) stores the chat history; the default chat service saves into it and
+// the default dataset service deletes the history together with the dataset.
 export function createApp({
-  datasetService = createDatasetService(),
+  conversationService = createConversationService(),
+  datasetService = createDatasetService({ relatedCleanups: [(id) => conversationService.deleteForDataset(id)] }),
   analysisService = createAnalysisService(),
   chartService = createChartService(),
-  chatService = createChatService(),
+  chatService = createChatService({ conversationService }),
 } = {}) {
   const app = express();
 
@@ -41,7 +45,7 @@ export function createApp({
 
   app.use(express.json({ limit: "1mb" })); // file uploads use Multer
 
-  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService }));
+  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService }));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

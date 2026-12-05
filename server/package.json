@@ -11,7 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
-    "test:db": "node --test tests-db/persistence.realdb.js",
+    "test:db": "node --test --test-concurrency=1 tests-db/persistence.realdb.js tests-db/conversations.realdb.js",
     "fixtures": "node scripts/generateFixtures.js",
     "bench:explorer": "node scripts/benchmarkExplorer.js",
     "smoke:gemini": "node scripts/smokeGemini.js"

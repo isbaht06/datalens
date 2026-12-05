@@ -88,6 +88,30 @@ export const getAnalysis = (id) => get(`/datasets/${encodeURIComponent(id)}/anal
 // code INVALID_CHART_REQUEST and a readable message.
 export const getChart = (id, params) => get(`/datasets/${encodeURIComponent(id)}/charts`, params);
 
+// AI assistant (Days 9-10). Asking can take a while (Gemini plus server-side calculations), so the
+// timeout is longer than the 15 s default. Resolves to the Day 9 answer fields plus
+// { conversationId, conversation, userMessage, assistantMessage }.
+export async function askAssistant(id, { message, conversationId }) {
+  const body = conversationId ? { message, conversationId } : { message };
+  const response = await http.post(`/datasets/${encodeURIComponent(id)}/chat`, body, { timeout: 60000 });
+  return response.data.data;
+}
+
+// Saved conversations of a dataset, newest activity first: { datasetId, conversations, total }.
+export const getConversations = (id) => get(`/datasets/${encodeURIComponent(id)}/conversations`);
+
+// One saved conversation with all its messages: { datasetId, conversation, messages }.
+export const getConversation = (id, conversationId) =>
+  get(`/datasets/${encodeURIComponent(id)}/conversations/${encodeURIComponent(conversationId)}`);
+
+// Deletes a conversation and its messages. Resolves to { conversationId, deleted: true }.
+export async function deleteConversation(id, conversationId) {
+  const response = await http.delete(
+    `/datasets/${encodeURIComponent(id)}/conversations/${encodeURIComponent(conversationId)}`,
+  );
+  return response.data.data;
+}
+
 // Runs the analysis on the server and resolves to the new version. Large files can take a
 // while, so the timeout is longer than the 15 s default.
 export async function runAnalysis(id) {
