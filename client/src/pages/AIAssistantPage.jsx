@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
-import ComingSoon from "../components/ui/ComingSoon";
 import DatasetScope from "../features/datasets/DatasetScope";
+import AssistantPanel from "../features/assistant/AssistantPanel";
 
 // Route: /datasets/:id/assistant   (FR-07, FR-08)
 export default function AIAssistantPage() {
@@ -8,15 +8,8 @@ export default function AIAssistantPage() {
 
   return (
     <DatasetScope id={id} title="AI Data Assistant">
-      <ComingSoon
-        title="Ask questions about your dataset"
-        planned="Planned: Days 9 and 10"
-        items={[
-          "Answers grounded in verified statistics from this dataset",
-          "Unsupported questions are declined, not guessed",
-          "Chat history saved per dataset",
-        ]}
-      />
+      {/* key: another dataset always starts with a fresh assistant */}
+      <AssistantPanel key={id} datasetId={id} />
     </DatasetScope>
   );
 }

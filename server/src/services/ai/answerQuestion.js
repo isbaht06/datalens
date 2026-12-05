@@ -28,6 +28,7 @@ const bounded = (value) => {
  * @param {object} input
  * @param {string} input.question  already validated (parseChatBody)
  * @param {object} input.record  dataset metadata (originalName, fileType, sheetName, rowCount, columnCount)
+ * @param {{role: string, content: string}[]} [input.history]  earlier messages of the conversation (Day 10)
  * @param {Array} input.columns  resolved columns
  * @param {Array[]} input.rows  full parsed rows
  * @param {{version: number, computedAt: any, results: object}} input.analysis  newest saved analysis
@@ -40,11 +41,11 @@ const bounded = (value) => {
  * @returns {Promise<{question, answer, answerable, groundedFacts, limitations, calculations, model, analysisVersion}>}
  */
 export async function answerQuestion(
-  { question, record, columns, rows, analysis },
+  { question, record, columns, rows, analysis, history = [] },
   { client, toolbox, maxContextChars, timeoutMs, clock = () => Date.now() },
 ) {
   const { text: contextText } = buildContext({ record, columns, rows, analysis }, maxContextChars);
-  const contents = [{ role: "user", parts: [{ text: buildUserPrompt(question, contextText) }] }];
+  const contents = [{ role: "user", parts: [{ text: buildUserPrompt(question, contextText, history) }] }];
 
   const deadline = clock() + timeoutMs;
   const calculations = [];

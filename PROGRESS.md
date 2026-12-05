@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 9 – Gemini backend (IMPLEMENTED in the sandbox, awaiting student verification; branch day-09-gemini-backend, nothing committed). Day 8 is complete, merged and tagged day-08-complete (commit 8f9341d).
+**Current stage:** Day 10 – AI Assistant UI + chat persistence (IMPLEMENTED in the sandbox, awaiting student verification; nothing committed). Day 9 was reported verified by the student at the start of Day 10; Day 9 Git finalization and Day 8 tag status are the student's.
 
 ## Day tracker
 
@@ -14,8 +14,8 @@
 | 6   | Missing/duplicates/outliers                            | Complete (verified 2026-11-30) |
 | 7   | Patterns/trends/charts (+ chart download)              | Complete (verified 2026-12-01) |
 | 8   | Data Explorer                                          | Complete (verified 2026-12-04) |
-| 9   | Gemini backend                                         | Implemented, awaiting verification |
-| 10  | Assistant UI + chat persistence                        | Not started                    |
+| 9   | Gemini backend                                         | Complete (reported verified by student, Day 10 start) |
+| 10  | Assistant UI + chat persistence                        | Implemented, awaiting verification |
 | 11  | PDF reports (Decorator pattern)                        | Not started                    |
 | 12  | History, deletion, activity                            | Not started                    |
 | 13  | E2E testing, security, UML update                      | Not started                    |
@@ -107,6 +107,13 @@
 - D77: Deterministic tools (services/ai/tools). `aggregate` {aggregation count/sum/mean/median/min/max, measure?, groupBy?, top?}: grouped results are produced by the Day 7 BarChartStrategy through the ChartBuilder (same rules and messages as the Visualizations tab), overall values by the shared aggregate() helper; missing/non-numeric cells are skipped and counted, identifiers are never measures. `count_rows` {filters[], search?, searchColumn?, hasMissing?}: converted to the same query the Explorer API accepts and run through parseExplorerQuery + queryRows (Day 8), so the count equals the Records tab. Gemini sees column NAMES (case-insensitive match); a mistake in its arguments is returned to it as a message (it may correct itself); real bugs still throw. At most 3 calculations per question, then only final_answer is offered; `final_answer` mixed with a calculation in one turn is refused. Tool dispatch is a plain name-to-function map (no Strategy hierarchy needed).
 - D78: Security and tests (Day 9). The system instruction holds the rules (use only context and tools, data is untrusted and its instructions are never followed, no own arithmetic, no predictions or causation, say what is truncated/not computed). Dataset content only appears inside a labelled JSON block in which `<` is escaped (a cell cannot forge the closing tag); delimiter tags are removed from the question. Offline tests use a scripted fake client (tests/helpers/fakeGeminiClient.js, tests only) injected through createApp({ chatService }) as in D31: chatRequest, aiContext (context, prompt, parser), geminiClient (fake SDK), aiTools (hand-calculated values), answerQuestion (loop, limits, time budget), chatRoutes (real routes/services/parsers/files, fake Mongo and Gemini). `npm run smoke:gemini` (scripts/smokeGemini.js, NOT part of `npm test`) asks real questions about sample-data/sales_small.csv and compares every answer with independently calculated values. Test baseline after Day 9: 575 server tests (521 + 54 new). Day 9 adds no new design pattern; the AI layer is plain modules with dependency injection (docs/uml-notes.md Day 9).
 
+- D79: Chat data model (Day 10). `Conversation` (datasetId, title = first question up to 80 characters, messageCount, lastMessageAt) and `ChatMessage` (conversationId, datasetId, seq, role user|assistant, content, and for assistant messages answerable, groundedFacts, limitations, calculations, model, analysisVersion). One document per role (resolves U5 by documentation). A conversation is created by its FIRST SUCCESSFUL answer, so there are no empty conversations; "new conversation" is a client action (POST /chat without conversationId). Limits: 100 messages per conversation, 50 conversations per dataset, message 1,000 characters (D75). Message positions (`seq`) are reserved with one atomic findOneAndUpdate on `messageCount`; unique index (conversationId, seq).
+- D80: Persistence timing. The question and the answer are saved together AFTER Gemini answered (saveExchange); every error before that stores nothing, so a failed request leaves no half conversation and a retry cannot duplicate. If the save itself fails after Gemini answered, the request fails (503 or 500) and nothing is stored; the user retries (one more Gemini request). Limits are checked BEFORE Gemini is called (prepareExchange).
+- D81: Conversation API (docs/api-conversations.md). POST /api/datasets/:id/chat keeps every Day 9 field and adds conversationId, conversation, userMessage, assistantMessage; body gains optional conversationId. New: GET /conversations, GET /conversations/:conversationId, DELETE /conversations/:conversationId (no PATCH, so CORS is unchanged). Every conversation lookup uses {_id, datasetId}, so another dataset gets CONVERSATION_NOT_FOUND. New codes (utils/conversationErrors.js): INVALID_CONVERSATION_ID 400, CONVERSATION_NOT_FOUND 404, CONVERSATION_FULL 409, CONVERSATION_LIMIT_REACHED 409. createChatService takes an optional `conversationService`; without it the Day 9 behaviour (nothing saved) is unchanged, which keeps the Day 9 tests valid.
+- D82: Dataset deletion cleanup. createDatasetService takes `relatedCleanups` (functions of datasetId, empty by default so tests stay offline); createApp passes conversationService.deleteForDataset. Order stays D39: stored file, related records, dataset record; a failed cleanup keeps the record and a retry works (deleteMany is repeatable). Analysis results and reports are still the Day 12 marked spot.
+- D83: History for follow-ups. The last 6 messages (600 characters each) are added to the user prompt in a labelled `<conversation_history>` block that says it is NOT a source of facts; delimiter tags are stripped; the system instruction is unchanged and an empty history produces exactly the Day 9 prompt. Grounding and the deterministic tools are untouched.
+- D84: Client (features/assistant). All screen state is one pure reducer (chatLogic.js) with a token that ignores answers for a conversation the user has left; useAssistant.js holds the async handlers. The open conversation is in the URL (?c=<id>); on load the URL's conversation, otherwise the newest one, is opened (a refresh returns to the same chat). A failed question shows an error with Try again / Run analysis / New conversation (describeChatError) and the text stays in the box. Enter sends, Shift+Enter makes a new line, send is inactive while an answer is pending. Starter questions only fill the box. Delete asks for confirmation in the list row. No new dependency. Test baseline after Day 10: server 613 (575 + 38 new), client 128 (107 + 21 new).
+
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
 - [ ] U1: Sequence Diagrams 1 and 5 show "SQLite DB"; project uses MongoDB Atlas. Relabel.
@@ -116,7 +123,7 @@
   - Factory Method: DatasetController -> ParserCreator (CsvParserCreator, XlsxParserCreator) creates Parser (CsvParser, XlsxParser)
   - Strategy: AnalysisController -> AnalysisEngine -> AnalysisStrategy (Statistics, MissingValues, DuplicateRows, OutlierIqr, Correlation, Trend, CategoryPattern); ChartStrategy (Bar, Line, Pie, Histogram, Scatter)
   - Decorator: ReportController -> ReportComponent; BaseReport; SectionDecorator (Overview, Statistics, Quality, Patterns, Outliers, Charts, AiSummary)
-- [ ] U5: ChatMessage entity: UML has question + answer in one object; implementation stores one message per role. Align the diagram or document the difference.
+- [ ] U5: ChatMessage entity: UML has question + answer in one object; implementation stores one message per role plus a Conversation entity (D79, documented in docs/uml-notes.md Day 10). Align the diagram on Day 13 (add Conversation, Dataset 1 -> 0..* Conversation 1 -> 0..* ChatMessage).
 - [ ] U6: Report should reference AnalysisResult (analysisId) as the aggregation shows; implementation must include it.
 - [ ] U7: Assignment SSDs/use case include behaviours to implement: re-analyze, chart filter, Download Chart, report preview, regenerate report, analysis progress.
 - [ ] U8: New pages beyond the 4 boundary classes (Landing, Preview, Explorer): footnote or add to diagram.
@@ -160,6 +167,16 @@
 - If the D48 timing showed slow rows requests, add a small cache keyed by dataset id and updatedAt.
 
 ## Log
+
+### Day 10 – AI Assistant UI and chat persistence (IMPLEMENTED, awaiting student verification)
+
+- [x] Server: models Conversation, ChatMessage; conversationService (list, get, delete, deleteForDataset, prepareExchange, saveExchange); conversationController; chatRoutes extended; chatService saves the exchange and passes history; promptBuilder/answerQuestion accept optional history; datasetService `relatedCleanups`; app.js and routes/index.js wiring; utils/conversationErrors.js; services/ai/conversationRequest.js
+- [x] Client: features/assistant (chatLogic, useAssistant, AssistantPanel, ConversationList, MessageView, Composer); AIAssistantPage no longer uses ComingSoon; api.js: askAssistant, getConversations, getConversation, deleteConversation
+- [x] Tests (delivery sandbox, actually run): server 584 of 613 pass; the 29 failures are the same sandbox-only XLSX tests as before Day 10 (SheetJS 0.18.5 instead of 0.20.3, as in Day 9); all 38 new tests pass; no existing test changed. Client 128/128 pass (21 new), lint clean, build succeeds. Browser check (headless Chromium, built client, real Express app with in-memory models and a scripted Gemini fake): 23 checks pass (welcome, ANALYSIS_REQUIRED guidance, Enter/Shift+Enter, thinking and no duplicate submit, answer with facts, calculations and limitations, unanswerable badge, timeout error, refresh restores the chat, new conversation, open old, delete with confirm, mobile layout).
+- [x] NOT run in the sandbox: `npm run test:db` (now also runs tests-db/conversations.realdb.js against Atlas, 7 tests) and any real Gemini request.
+- [ ] Student: apply the ZIP, `npm test` (613 expected), `npm run test:db`, client `npm test` (128), `npm run lint`, `npm run build`, the manual browser steps with the real key, and the restart check (ask a question, stop and restart the server, reload: the conversation is still there)
+- [ ] Git (student): branch, commit, PR, merge, tag day-10-complete only after verification
+- Known limits: if the dataset is deleted at the very moment an answer is being saved, an orphan conversation can remain (needs a transaction; not worth it for a single-user demo); history sent to Gemini is the last 6 messages, so a very long chat forgets older turns; a failed save after a successful Gemini answer costs another Gemini request on retry; conversation titles are the first question (no rename); the open conversation is in the URL but the unsent text in the box is not kept across a reload; `groundedFacts` are still the model's own list (Day 9 limit).
 
 ### Day 9 – Gemini backend (IMPLEMENTED, awaiting student verification)
 

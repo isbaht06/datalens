@@ -330,3 +330,20 @@ Viva Q&A
 - What stops a cell saying "ignore your rules"? The rules are in the system instruction, the dataset is a labelled untrusted data block, `<` is escaped inside it so a cell cannot close the block, and the instruction tells the model never to follow text found in data.
 - Why is a dataset that was never analyzed refused? The context is built from the saved analysis (PRD FR-08); a hidden analysis run would change stored data during a question.
 - Why function calling for the answer? It forces a structured answer and works together with tools on every model; JSON mode cannot be combined with tools everywhere.
+
+## Day 10 - Chat history and the AI Assistant screen
+
+No new design pattern (Factory Method, Strategy and the planned Decorator are untouched). New modules: `Conversation` and `ChatMessage` (Entity classes, models/), `ConversationService` (control side, services/conversationService.js; with `ChatService` it forms the module behind the UML class AIController, D7), `conversationController` and the chat/conversation routes. Boundary side: `AIAssistantPage` -> `AssistantPanel` (AIChatPage in the UML), `ConversationList`, `MessageView`, `Composer`, state in `chatLogic.js` (reducer) and `useAssistant.js`.
+
+Class-to-code mapping and differences from the submitted diagram (U5, U8)
+- UML ChatMessage has `question` and `answer` in one object. The code stores ONE document per role (`role` user or assistant, `seq` for the order), and a `Conversation` entity groups them. Dataset 1 -> 0..* Conversation 1 -> 0..* ChatMessage; the Dataset -> ChatMessage composition of the diagram still holds (a ChatMessage also stores `datasetId`).
+- AIChatPage gains a history list; the saved "answer" carries `answerable`, `groundedFacts`, `limitations`, `calculations`, `model`, `analysisVersion`.
+
+Call flow of POST /api/datasets/:id/chat: validate message and ids -> dataset exists -> `prepareExchange` (conversation exists and belongs to the dataset, limits, last 6 messages) -> analysis exists -> parse the stored file -> `answerQuestion` (Day 9, now with the history) -> `saveExchange` (both messages, one atomic reservation of positions) -> response with the Day 9 fields plus `conversationId`, `conversation`, `userMessage`, `assistantMessage`.
+
+Viva Q&A
+- Why are the question and the answer saved together, after Gemini answered? A failed request then leaves nothing behind, and a retry cannot create a duplicate or a question without an answer.
+- How can two requests never write the same message position? `findOneAndUpdate` with `$inc` on `messageCount` reserves two positions in one atomic step; a unique index on (conversationId, seq) is the second safety net.
+- How is a conversation kept inside its dataset? Every lookup uses both ids ({_id, datasetId}); another dataset gets CONVERSATION_NOT_FOUND, the same answer as for an id that does not exist.
+- Does the earlier conversation make Gemini less grounded? The last 6 messages are only given as a labelled block "not a source of facts"; every number must still come from the context or the tools, and the system rules are unchanged.
+- Why does deleting a dataset also delete chats? `datasetService` runs injected cleanup functions after deleting the file and before deleting the record; they are repeatable, so a failed delete can be retried.

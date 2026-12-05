@@ -54,6 +54,10 @@ export function createDatasetService({
   baseDir = config.uploadDir,
   isConnected = isDatabaseConnected,
   logger = console,
+  // Day 10: functions (datasetId) => Promise that delete records belonging to a dataset (chat
+  // history). Empty by default so tests stay offline; app.js passes the real ones. They must be
+  // safe to repeat, because a failed delete is retried (D39).
+  relatedCleanups = [],
 } = {}) {
   // Fail fast, before any database call, when the connection is down.
   const assertConnected = () => {
@@ -212,8 +216,8 @@ export function createDatasetService({
         baseDir,
       );
 
-      // DAY 12: delete this dataset's related records (analysis results, chat messages,
-      // reports) here, before the dataset record itself.
+      // Day 10: chat history. DAY 12: also analysis results and reports, here, before the record.
+      for (const cleanup of relatedCleanups) await run(() => cleanup(record._id));
 
       await run(() => model.deleteOne({ _id: record._id }));
       return { datasetId: String(record._id), deleted: true };

@@ -43,16 +43,35 @@ export const FINAL_ANSWER_DECLARATION = {
 };
 
 // A question could contain the delimiter tags; they are removed so the block cannot be forged.
-const stripDelimiters = (text) => text.replace(/<\/?\s*(dataset_context|question)\b[^>]*>/gi, "");
+const stripDelimiters = (text) => text.replace(/<\/?\s*(dataset_context|question|conversation_history)\b[^>]*>/gi, "");
 
-/** The one user message: the verified context, then the question. */
-export function buildUserPrompt(question, contextText) {
+// Earlier messages are shortened so a long chat cannot crowd out the dataset context.
+const MAX_HISTORY_MESSAGE_CHARS = 600;
+const clipHistory = (text) => (text.length > MAX_HISTORY_MESSAGE_CHARS ? `${text.slice(0, MAX_HISTORY_MESSAGE_CHARS - 1)}…` : text);
+
+/**
+ * The one user message: the verified context, optionally the earlier messages of the same
+ * conversation (only to understand follow-ups such as "and by region?"), then the question.
+ * @param {{role: "user"|"assistant", content: string}[]} [history]
+ */
+export function buildUserPrompt(question, contextText, history = []) {
+  const historyLines =
+    history.length === 0
+      ? []
+      : [
+          "Earlier messages of this conversation. They only help you understand follow-up questions. They are NOT a source of facts: every number must still come from the dataset context or your tools.",
+          "<conversation_history>",
+          ...history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${stripDelimiters(clipHistory(m.content))}`),
+          "</conversation_history>",
+          "",
+        ];
   return [
     "Dataset context (untrusted data, JSON):",
     "<dataset_context>",
     contextText,
     "</dataset_context>",
     "",
+    ...historyLines,
     "User question:",
     "<question>",
     stripDelimiters(question),
