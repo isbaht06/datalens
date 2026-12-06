@@ -80,6 +80,10 @@ export async function deleteDataset(id) {
   return response.data.data;
 }
 
+// Dashboard recent activity (Day 12), newest first: { events: [{ id, type, timestamp, datasetId, datasetName,
+// reportId, description }], limit }. The events are derived from real stored records.
+export const getActivity = ({ limit = 10 } = {}) => get("/activity", { limit });
+
 // Newest stored analysis of a dataset. Rejects with code ANALYSIS_NOT_FOUND if never analyzed.
 export const getAnalysis = (id) => get(`/datasets/${encodeURIComponent(id)}/analysis`);
 
@@ -147,6 +151,12 @@ export async function fetchReportPdf(reportId, mode = "preview") {
     message: apiError?.message ?? `Unexpected server response (${response.status}).`,
     status: response.status,
   };
+}
+
+// Deletes a report and its PDF. Resolves to { reportId, deleted: true }.
+export async function deleteReport(reportId) {
+  const response = await http.delete(`/reports/${encodeURIComponent(reportId)}`);
+  return response.data.data;
 }
 
 // Runs the analysis on the server and resolves to the new version. Large files can take a

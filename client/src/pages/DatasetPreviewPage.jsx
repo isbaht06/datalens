@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import { useParams } from "react-router-dom";
-import { Database } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Database, Trash2 } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 import PageHeader from "../components/ui/PageHeader";
+import DeleteDatasetDialog from "../features/datasets/DeleteDatasetDialog";
 import ColumnProfile from "../features/datasets/ColumnProfile";
 import DatasetOverview from "../features/datasets/DatasetOverview";
 import RowsPreview from "../features/datasets/RowsPreview";
@@ -15,6 +16,7 @@ import {
   isDatasetGoneError,
 } from "../features/datasets/datasetProfile";
 import { useDataset } from "../features/datasets/useDatasetData";
+import { useDeleteDataset } from "../features/datasets/useDeleteDataset";
 import {
   clearActiveDatasetId,
   setActiveDatasetId,
@@ -29,6 +31,8 @@ export default function DatasetPreviewPage() {
 
 function DatasetPreview({ id }) {
   const dataset = useDataset(id);
+  const navigate = useNavigate();
+  const remove = useDeleteDataset(() => navigate("/datasets"));
   const gone = dataset.status === "error" && isDatasetGoneError(dataset.error);
 
   // Remember the opened dataset for the sidebar; forget it when it no longer exists.
@@ -50,7 +54,16 @@ function DatasetPreview({ id }) {
         // Shown only once the dataset has loaded, so the link always points at a real dataset.
         actions={
           dataset.status === "success" ? (
-            <Button to={analysisPath(id)}>Analyze Dataset</Button>
+            <>
+              <Button to={analysisPath(id)}>Analyze Dataset</Button>
+              <Button
+                variant="danger"
+                icon={Trash2}
+                onClick={() => remove.ask(dataset.data)}
+              >
+                Delete
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -89,6 +102,8 @@ function DatasetPreview({ id }) {
           <RowsPreview datasetId={id} columns={dataset.data.columns} />
         </div>
       )}
+
+      <DeleteDatasetDialog flow={remove} />
     </>
   );
 }

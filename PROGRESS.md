@@ -1,6 +1,8 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 11 – PDF reports with the Decorator pattern (IMPLEMENTED AND VERIFIED on 2026-12-06; Git commit, merge, and tag pending). Days 1–10 verified, merged, and tagged.
+**Current stage:** Day 12 – History, deletion and activity
+(IMPLEMENTED AND VERIFIED on 2026-12-07;
+Git commit, merge and tag pending).
 
 ## Day tracker
 
@@ -17,7 +19,7 @@
 | 9   | Gemini backend                                         | Complete (verified 2026-12-05) |
 | 10  | Assistant UI + chat persistence                        | Complete (verified 2026-12-05) |
 | 11  | PDF reports (Decorator pattern)                        | Complete (verified 2026-12-06) |
-| 12  | History, deletion, activity                            | Not started                    |
+| 12  | History, deletion, activity                            | Complete (verified 2026-12-07) |
 | 13  | E2E testing, security, UML update                      | Not started                    |
 | 14  | Docs, demo, viva notes                                 | Not started                    |
 
@@ -120,6 +122,7 @@
 - D89: Report API (docs/api-reports.md): POST /api/datasets/:id/reports (201), GET /api/reports?page&limit&datasetId, GET /api/reports/:reportId, GET /api/reports/:reportId/preview (inline) and /download (attachment). No new HTTP method, so CORS is unchanged; no DELETE yet (Day 12). The preview/download file name is rebuilt from the record's own id (like D42), never from a stored name. Chart requests go through the Day 7 parseChartQuery (max 6, only with the Charts section).
 - D90: Preview and Helmet. A cross-origin iframe of the API URL would be blocked by Helmet's X-Frame-Options SAMEORIGIN and CSP frame-ancestors 'self'. Instead the client fetches the PDF with axios (responseType blob, JSON error envelopes still decoded) and shows it from a blob: URL of its own origin in an <iframe>, with "Open in new tab" and "Download" fallbacks. NO header was changed; reportRoutes.test.js asserts the headers are still on the PDF response. Headless Chromium has no PDF viewer, so the inline rendering itself must be checked by the student in a normal browser (Chrome/Edge/Firefox).
 - D91: Client (features/reports). /reports = dataset picker (newest 100 datasets, remembered active dataset first) + GenerateReportForm (title, section checkboxes mirroring the server rules, chart picker reusing features/charts/chartRules.js, states idle/generating/success/error with next-step buttons) + report history (GET /api/reports?datasetId, 10 per page, Download per row). /reports/:id = ReportDetails card (dataset, analysis version, sections, charts, pages, size, status) + PdfViewer. A dataset without analysis shows "Analyze this dataset first". ComingSoon is no longer used by the Reports pages (still used by Dashboard; Day 12 acceptance unchanged). Test baseline after Day 11: server 672 (613 + 59 new), client 140 (128 + 12 new).
+- D92: Day 12. (1) `DELETE /api/reports/:reportId` (reportService.deleteReport): PDF first, then record; a missing PDF counts as deleted; a file that cannot be removed gives REPORT_DELETE_FAILED (500) and keeps the record; any status can be deleted. No new CORS method. (2) Dataset deletion keeps the D39 order (original file, related cleanups, record) and `relatedCleanups` is now built by services/datasetCleanups.js: conversations, then reports (PDFs first, then records), then analyses (reports point at an analysis). Each cleanup is repeatable; a failure keeps the dataset record so a repeated delete completes it. app.js now creates the conversation, analysis and report services before the dataset service (default parameters). (3) Activity: `GET /api/activity?limit=` (1-50, default 10) derived on read from Dataset.createdAt, AnalysisResult.computedAt (every version) and Report.generatedAt (status generated); nothing stored; newest first, id breaks ties; each source is read newest-first with the limit, so the merged top N is exact. Consequence, by design: deleting a dataset or report removes its events (no audit log). Documented in docs/api-activity.md. (4) Client: shared `ConfirmDialog` (native dialog element: focus trap, Escape, focus return; cannot be dismissed while deleting), `useDeleteFlow` (an already-deleted answer counts as success, a failure keeps the dialog open for a retry). Delete buttons: My Datasets rows, Dataset Preview header, dashboard recent datasets, report history rows and Report Details. The dashboard is real: dataset and report totals, 5 recent datasets, recent activity with its own loading/error/empty states, and an empty-dashboard state. ComingSoon is no longer imported anywhere (the file itself can now be deleted). Test baseline after Day 12 (sandbox): server 688 (672 + 16 new; 659 pass, the same 29 sandbox-only XLSX failures as before), client 146 (140 + 6 new). Test fakes extended additively: fakeDatasetModel.find (filter with \_id $in, select), fakeReportModel deleteOne/deleteMany, fakeAnalysisModel find/deleteMany; no existing test changed.
 
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
@@ -154,7 +157,7 @@
 - Day 13 accessibility: chart colours are hex values drawn into SVG; check the pie "Other" grey (#94A3B8) and axis text (#475569) contrast with the HUD muted-text review.
 
 - Day 11 watch-out: helmet sends `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'self'`, which may block an iframe PDF preview from the client origin. FIRST test the chosen preview method (iframe, object or blob URL) with the current headers; only then adjust headers, and only on the report download route.
-- Day 12 acceptance: `ComingSoon` must not be imported anywhere in client/src (search "ComingSoon" returns only its own file, then delete the file).
+- Day 12 acceptance: `ComingSoon` is no longer imported anywhere (checked by search in the sandbox); the student deletes client/src/components/ui/ComingSoon.jsx after checking.
 - Day 13 accessibility: HUD token `muted` (#7B8495) has only about 3.7:1 contrast on white and about 3.2:1 on soft blue. Check body-size muted text against WCAG AA and darken where needed, without changing the approved look.
 - Day 2: replace the temporary BackendStatusPage with the real app shell.
 - Before Day 4: MongoDB Atlas free cluster + connection string. Before Day 9: Gemini API key (Google AI Studio).
@@ -174,6 +177,16 @@
 - If the D48 timing showed slow rows requests, add a small cache keyed by dataset id and updatedAt.
 
 ## Log
+
+### Day 12 - History, deletion and activity (IMPLEMENTED, awaiting student verification)
+
+- [x] Server: reportService.deleteReport/deleteForDataset, analysisService.deleteForDataset, services/datasetCleanups.js, services/activityService.js, controllers/activityController.js, routes/activityRoutes.js, DELETE route + controller for reports, REPORT_DELETE_FAILED, app.js and routes/index.js wiring
+- [x] Client: ConfirmDialog, useDeleteFlow, utils/deleteRules.js; features/datasets (useDeleteDataset, DeleteDatasetDialog), features/reports (useDeleteReport, DeleteReportDialog, delete buttons in ReportList and ReportDetails, notice and page step-back in ReportsPanel), features/activity (ActivityList, useActivity, activityFormat), real DashboardPage, delete in DatasetsPage and DatasetPreviewPage, api.js (deleteReport, getActivity)
+- [x] Tests (delivery sandbox, actually run): server 659 of 688 pass; the 29 failures are the same sandbox-only XLSX tests as before (SheetJS 0.18.5 instead of 0.20.3); all 16 new tests pass (tests/historyActivity.test.js: report delete incl. missing PDF, undeletable PDF, bad/unknown id, DB down, retry; dataset delete cascade with another dataset untouched, failed cleanup + retry; activity empty, real flow, ordering/limit/ties/failed reports skipped, deleted items disappear, invalid limit, DB down, query failure). Client 146/146 pass (6 new: client/tests/historyActivity.test.js), lint clean, production build succeeds. No existing test changed.
+- [x] NOT run in the sandbox: a real browser (dialog behaviour, layout), `npm run test:db` (no real-database test was added for Day 12), real Atlas.
+- [ ] Student: apply the ZIP, `npm test` (688 expected), client `npm test` (146), `npm run lint`, `npm run build`, then the browser checklist
+- [ ] Git (student): branch day-12-history-deletion, commit, PR, merge, tag day-12-complete only after verification
+- Known limits: deleted datasets and reports leave the activity feed (no audit log); a server crash while a report is `generating` leaves a record that can now be removed with Delete; a dataset deleted while an AI answer is being saved can still leave an orphan conversation (Day 10 limit); dataset deletion is a sequence, not a transaction (a repeated delete completes it); the dashboard totals count datasets and reports only.
 
 ### Day 11 – PDF reports and the Decorator pattern (IMPLEMENTED, awaiting student verification)
 

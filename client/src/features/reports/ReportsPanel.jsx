@@ -8,8 +8,10 @@ import PaginationBar from "../datasets/PaginationBar";
 import { datasetLabel } from "../datasets/datasetProfile";
 import { ErrorPanel, LoadingPanel } from "../datasets/StatePanels";
 import { useDataset, useDatasetList } from "../datasets/useDatasetData";
+import DeleteReportDialog from "./DeleteReportDialog";
 import GenerateReportForm from "./GenerateReportForm";
 import ReportList from "./ReportList";
+import { useDeleteReport } from "./useDeleteReport";
 import { useReportDownload } from "./useReportDownload";
 import { useReportList, useSavedAnalysis } from "./useReports";
 
@@ -80,6 +82,13 @@ function DatasetReports({ datasetId }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const history = useReportList({ datasetId, page, limit: HISTORY_PAGE_SIZE, refreshKey });
   const downloads = useReportDownload();
+  const [notice, setNotice] = useState(null);
+  const remove = useDeleteReport((report) => {
+    setNotice(`Deleted the report "${report.title}".`);
+    // Leaving the last report of a later page would show an empty page: step back one page.
+    if (history.data?.reports.length === 1 && page > 1) setPage(page - 1);
+    setRefreshKey((key) => key + 1);
+  });
 
   const notAnalyzed = analysis.status === "error" && analysis.error?.code === "ANALYSIS_NOT_FOUND";
 
@@ -108,6 +117,7 @@ function DatasetReports({ datasetId }) {
           analysis={analysis.data}
           onGenerated={() => {
             setPage(1);
+            setNotice(null);
             setRefreshKey((key) => key + 1); // the new report appears in the history below
           }}
           onDownload={downloads.download}
@@ -116,12 +126,13 @@ function DatasetReports({ datasetId }) {
 
       <Card aria-labelledby="history-heading">
         <h2 id="history-heading" className="text-base font-semibold text-ink">Report history</h2>
+        {notice && <p role="status" className="mt-2 text-sm text-success">{notice}</p>}
         {downloads.error && <p role="alert" className="mt-2 text-sm text-danger">{downloads.error.message}</p>}
         {history.status === "loading" && <LoadingPanel label="Loading reports…" />}
         {history.status === "error" && <ErrorPanel title="Could not load the reports" error={history.error} onRetry={history.reload} />}
         {history.status === "success" && (
           <>
-            <ReportList reports={history.data.reports} onDownload={downloads.download} downloadingId={downloads.busyId} />
+            <ReportList reports={history.data.reports} onDownload={downloads.download} downloadingId={downloads.busyId} onDelete={remove.ask} />
             {history.data.totalReports > 0 && (
               <PaginationBar
                 page={history.data.page}
@@ -135,6 +146,7 @@ function DatasetReports({ datasetId }) {
           </>
         )}
       </Card>
+      <DeleteReportDialog flow={remove} />
     </>
   );
 }

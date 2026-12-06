@@ -3,10 +3,12 @@ import cors from "cors";
 import helmet from "helmet";
 import { config } from "./config/env.js";
 import { createApiRoutes } from "./routes/index.js";
+import { createActivityService } from "./services/activityService.js";
 import { createAnalysisService } from "./services/analysisService.js";
 import { createChartService } from "./services/chartService.js";
 import { createChatService } from "./services/chatService.js";
 import { createConversationService } from "./services/conversationService.js";
+import { buildDatasetCleanups } from "./services/datasetCleanups.js";
 import { createDatasetService } from "./services/datasetService.js";
 import { createReportService } from "./services/reportService.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -17,14 +19,20 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 // `analysisService` (Day 5), `chartService` (Day 7) and `chatService` (Day 9, Gemini).
 // `conversationService` (Day 10) stores the chat history; the default chat service saves into it and
 // the default dataset service deletes the history together with the dataset.
-// `reportService` (Day 11) generates, stores and serves the PDF reports.
+// `reportService` (Day 11) generates, stores and serves the PDF reports; `activityService` (Day 12)
+// builds the dashboard's recent activity from the stored records.
 export function createApp({
   conversationService = createConversationService(),
-  datasetService = createDatasetService({ relatedCleanups: [(id) => conversationService.deleteForDataset(id)] }),
   analysisService = createAnalysisService(),
+  reportService = createReportService(),
+  // Day 12: deleting a dataset also deletes its chat history, reports (record + PDF) and saved
+  // analyses (services/datasetCleanups.js).
+  datasetService = createDatasetService({
+    relatedCleanups: buildDatasetCleanups({ conversationService, reportService, analysisService }),
+  }),
   chartService = createChartService(),
   chatService = createChatService({ conversationService }),
-  reportService = createReportService(),
+  activityService = createActivityService(),
 } = {}) {
   const app = express();
 
@@ -48,7 +56,7 @@ export function createApp({
 
   app.use(express.json({ limit: "1mb" })); // file uploads use Multer
 
-  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService, reportService }));
+  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService, reportService, activityService }));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

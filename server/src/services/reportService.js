@@ -238,6 +238,39 @@ export function createReportService({
     },
 
     /**
+     * Deletes one report (Day 12): the PDF file FIRST, then the record (same order as D39).
+     *  - A PDF that is already gone counts as deleted, so a half-finished delete can be retried.
+     *  - If the file cannot be removed, REPORT_DELETE_FAILED is thrown and the record stays.
+     * The file name is rebuilt from the record's own id, so only this report's PDF is touched.
+     */
+    async deleteReport(reportId) {
+      requireValidReportId(reportId);
+      assertConnected();
+      const report = await findReport(reportId);
+      try {
+        await deleteReportFile(buildReportFileName(report._id), reportDir);
+      } catch (error) {
+        logger.error(`Could not remove report file for ${report._id}: ${error.message}`);
+        throw reportError("REPORT_DELETE_FAILED");
+      }
+      await run(() => reportModel.deleteOne({ _id: report._id }));
+      return { reportId: String(report._id), deleted: true };
+    },
+
+    /**
+     * Dataset deletion (Day 12): removes every report of one dataset, PDF files first, then the
+     * records. Safe to repeat. A file that cannot be removed stops the cleanup with an error and the
+     * records stay, so the dataset delete is retried as a whole (D39, D82).
+     */
+    async deleteForDataset(datasetId) {
+      const reports = await run(() => reportModel.find({ datasetId }).exec());
+      for (const report of reports) {
+        await deleteReportFile(buildReportFileName(report._id), reportDir);
+      }
+      await run(() => reportModel.deleteMany({ datasetId }));
+    },
+
+    /**
      * The stored PDF of a generated report, for preview and download. The file name is rebuilt from
      * the record's own id, so only this report's file can ever be read.
      * @returns {Promise<{buffer: Buffer, fileName: string}>}

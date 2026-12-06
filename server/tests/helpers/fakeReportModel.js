@@ -1,17 +1,17 @@
 // In-memory stand-in for the Mongoose Report model (decision D31). It supports only what
-// reportService.js calls: new Model(data).save(), findById, countDocuments(filter) and
-// find(filter).sort().skip().limit().exec().
+// reportService.js calls: new Model(data).save(), findById, countDocuments(filter),
+// find(filter).sort().skip().limit().exec(), deleteOne and deleteMany (Day 12).
 //   Model.store      Map of id -> record
 //   Model.calls      how many times each call ran
 //   Model.failures.<call>  set an Error to make that call fail (null stops failing)
-//                          (calls: save, findById, countDocuments, find)
+//                          (calls: save, findById, countDocuments, find, deleteOne, deleteMany)
 let sequence = 0;
 // Each saved record gets a slightly later time, so "newest first" is predictable.
 const nextDate = () => new Date(Date.UTC(2026, 11, 5, 9, 0, sequence++));
 
 export function createFakeReportModel() {
   const store = new Map();
-  const calls = { save: 0, findById: 0, countDocuments: 0, find: 0 };
+  const calls = { save: 0, findById: 0, countDocuments: 0, find: 0, deleteOne: 0, deleteMany: 0 };
   const failures = {};
   const failIf = (name) => {
     if (failures[name]) throw failures[name];
@@ -36,6 +36,22 @@ export function createFakeReportModel() {
       calls.findById += 1;
       failIf("findById");
       return store.get(String(id)) ?? null;
+    }
+
+    static async deleteOne(filter) {
+      calls.deleteOne += 1;
+      failIf("deleteOne");
+      return { deletedCount: store.delete(String(filter._id)) ? 1 : 0 };
+    }
+
+    static async deleteMany(filter) {
+      calls.deleteMany += 1;
+      failIf("deleteMany");
+      let deletedCount = 0;
+      for (const [id, record] of [...store]) {
+        if (matches(record, filter) && store.delete(id)) deletedCount += 1;
+      }
+      return { deletedCount };
     }
 
     static async countDocuments(filter = {}) {

@@ -37,3 +37,7 @@ const createSendPdf = (service, disposition) => async (req, res) => {
 export const createPreviewReport = (service) => createSendPdf(service, "inline");
 // GET /api/reports/:reportId/download   the PDF as a download
 export const createDownloadReport = (service) => createSendPdf(service, "attachment");
+
+// DELETE /api/reports/:reportId   removes the report record and its stored PDF (Day 12)
+export const createDeleteReport = (service) => async (req, res) =>
+  sendSuccess(res, await service.deleteReport(req.params.reportId));

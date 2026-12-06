@@ -17,7 +17,8 @@ const BASE =
 const VARIANTS = {
   primary: "bg-primary text-white hover:opacity-90",
   secondary: "border border-line bg-surface text-ink hover:bg-primary-soft",
-  danger: "bg-danger text-white hover:opacity-90",
+  danger:
+    "border border-line bg-surface text-ink hover:border-red-200 hover:bg-red-50 hover:text-red-600",
   ghost: "text-primary hover:bg-primary-soft",
 };
 

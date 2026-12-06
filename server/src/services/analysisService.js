@@ -115,5 +115,10 @@ export function createAnalysisService({
       if (!latest) throw analysisError("ANALYSIS_NOT_FOUND");
       return toAnalysisDto(latest);
     },
+
+    /** Dataset deletion (Day 12): removes every saved analysis version of one dataset (idempotent). */
+    async deleteForDataset(datasetId) {
+      await run(() => analysisModel.deleteMany({ datasetId }));
+    },
   };
 }

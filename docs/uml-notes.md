@@ -381,3 +381,24 @@ Viva Q&A
 - Why can the PDF not show every alphabet? jsPDF's built-in fonts cover Western European characters; others become `?` and the report says so.
 - How do you know the AI summary is not mixed with facts? It sits in its own labelled box, lists the facts the model says it used, names the model, and is produced by the Day 9 assistant under the same grounding rules.
 - Why not relax Helmet for the preview? A `blob:` URL belongs to the client's own origin, so the API's frame headers never apply; a test asserts the headers are still there.
+
+## Day 12 - history, deletion and activity (no new design pattern)
+
+No class hierarchy was added. New and changed modules:
+
+| Module | Role |
+|---|---|
+| `ReportService.deleteReport / deleteForDataset` | `ReportController` operations: delete one report (PDF, then record) or all reports of a dataset |
+| `AnalysisService.deleteForDataset` | removes every saved `AnalysisResult` of a dataset |
+| `datasetCleanups.js` (`buildDatasetCleanups`) | the list of cleanups passed to `DatasetService` as `relatedCleanups`: conversations, reports, analyses |
+| `ActivityService` | read-only service that builds the dashboard feed from `Dataset`, `AnalysisResult` and `Report` (no entity of its own) |
+
+Class-diagram notes for Day 13: `DatasetService` reaches the conversation, report and analysis services only through the
+cleanup functions (dependency injection, not a UML association between entities). The composition Dataset 1 -> 0..* AnalysisResult / ChatMessage
+of section 1.5 is now enforced on delete, and `Report` is also deleted with its `Dataset`. The dashboard is an extra boundary page (U8) and
+`ActivityService` an extra control class (U7: the activity feed is not in the submitted diagrams).
+
+Viva Q&A
+- What happens to a dataset's reports when the dataset is deleted? The cleanup list removes the PDF files and the Report records before the Dataset record goes, so nothing is left without an owner.
+- What if a step fails halfway? The Dataset record is deleted last and every step is repeatable, so the user presses Delete again.
+- Why is the activity feed not stored? Stored events can disagree with the data; events derived from the real records cannot. The cost is that deleted items leave the feed.

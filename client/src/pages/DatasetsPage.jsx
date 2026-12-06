@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Database, Upload } from "lucide-react";
+import { Database, Trash2, Upload } from "lucide-react";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 import PageHeader from "../components/ui/PageHeader";
+import DeleteDatasetDialog from "../features/datasets/DeleteDatasetDialog";
 import PaginationBar from "../features/datasets/PaginationBar";
 import { ErrorPanel, LoadingPanel } from "../features/datasets/StatePanels";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../features/datasets/datasetIdentity";
 import { cardClass, smallLinkButton } from "../features/datasets/styles";
 import { useDatasetList } from "../features/datasets/useDatasetData";
+import { useDeleteDataset } from "../features/datasets/useDeleteDataset";
 import { formatBytes } from "../features/upload/uploadValidation";
 import { getActiveDatasetId } from "../utils/activeDataset";
 
@@ -25,6 +27,13 @@ export default function DatasetsPage() {
   const [page, setPage] = useState(1);
   const list = useDatasetList(page, PAGE_SIZE);
   const [activeId] = useState(getActiveDatasetId); // read once when the page opens
+  const [notice, setNotice] = useState(null);
+  const remove = useDeleteDataset((dataset) => {
+    setNotice(`Deleted ${dataset.originalName} and its related data.`);
+    // Deleting the last dataset of a later page would leave an empty page: step back one page.
+    if (list.data?.datasets.length === 1 && page > 1) setPage(page - 1);
+    list.reload();
+  });
 
   const data = list.data;
   // File names that appear more than once on this page get a short id to tell them apart.
@@ -38,6 +47,15 @@ export default function DatasetsPage() {
         title="My Datasets"
         description="Manage and explore your uploaded datasets."
       />
+
+      {notice && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg bg-success/10 px-4 py-2 text-sm text-ink"
+        >
+          {notice}
+        </p>
+      )}
 
       {list.status === "error" && (
         <ErrorPanel
@@ -109,7 +127,7 @@ export default function DatasetsPage() {
                       Uploaded
                     </th>
                     <th scope="col" className="py-2 font-medium">
-                      <span className="sr-only">Open</span>
+                      <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
@@ -158,10 +176,19 @@ export default function DatasetsPage() {
                         <td className="whitespace-nowrap py-3 pr-4 text-ink">
                           {formatUploadDateTime(dataset.createdAt)}
                         </td>
-                        <td className="py-3 text-right">
+                        <td className="whitespace-nowrap py-3 text-right">
                           <Link to={to} className={smallLinkButton}>
                             Open
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => remove.ask(dataset)}
+                            aria-label={`Delete dataset: ${dataset.originalName}`}
+                            className={`${smallLinkButton} ml-2 inline-flex items-center gap-1 text-danger hover:border-red-200 hover:bg-red-50 hover:text-red-600`}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     );
@@ -182,6 +209,8 @@ export default function DatasetsPage() {
           />
         </section>
       )}
+
+      <DeleteDatasetDialog flow={remove} />
     </>
   );
 }

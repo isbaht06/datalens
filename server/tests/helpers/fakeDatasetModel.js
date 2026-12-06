@@ -71,10 +71,18 @@ export function createFakeDatasetModel() {
     }
 
     // Like a Mongoose query: chain sort/skip/limit, then await it.
-    static find() {
+    // `filter` supports only { _id: { $in: [ids] } } (Day 12, activity); no filter = every record.
+    static find(filter = {}) {
       calls.find += 1;
       let items = [...store.values()];
+      if (filter._id?.$in) {
+        const wanted = new Set(filter._id.$in.map(String));
+        items = items.filter((record) => wanted.has(String(record._id)));
+      }
       const query = {
+        select() {
+          return query; // the fake always returns whole records
+        },
         sort(spec) {
           sortItems(items, spec);
           return query;

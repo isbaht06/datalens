@@ -1,12 +1,14 @@
 import { FileText } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import EmptyState from "../components/ui/EmptyState";
 import PageHeader from "../components/ui/PageHeader";
 import { ErrorPanel, LoadingPanel } from "../features/datasets/StatePanels";
+import DeleteReportDialog from "../features/reports/DeleteReportDialog";
 import PdfViewer from "../features/reports/PdfViewer";
 import ReportDetails from "../features/reports/ReportDetails";
+import { useDeleteReport } from "../features/reports/useDeleteReport";
 import { useReportDownload } from "../features/reports/useReportDownload";
 import { useReport } from "../features/reports/useReports";
 
@@ -20,6 +22,8 @@ export default function ReportDetailPage() {
 function ReportScreen({ id }) {
   const report = useReport(id);
   const downloads = useReportDownload();
+  const navigate = useNavigate();
+  const remove = useDeleteReport(() => navigate("/reports")); // back to the history, which no longer lists it
   const gone = report.status === "error" && (report.error?.code === "REPORT_NOT_FOUND" || report.error?.code === "INVALID_REPORT_ID");
 
   return (
@@ -52,6 +56,7 @@ function ReportScreen({ id }) {
             onDownload={downloads.download}
             downloading={downloads.busyId === report.data.reportId}
             downloadError={downloads.error}
+            onDelete={remove.ask}
           />
           <Card aria-label="PDF preview">
             {report.data.status === "generated" ? (
@@ -67,6 +72,7 @@ function ReportScreen({ id }) {
           </Card>
         </div>
       )}
+      <DeleteReportDialog flow={remove} />
     </>
   );
 }

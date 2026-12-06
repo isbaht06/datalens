@@ -28,6 +28,11 @@ const DEFINITIONS = {
     message: ({ sections = [] } = {}) =>
       `The saved analysis is too old for: ${sections.join(", ")}. Run the analysis again, then generate the report.`,
   },
+  REPORT_DELETE_FAILED: {
+    status: 500,
+    // The PDF file could not be removed; the record is kept so the deletion can be retried.
+    message: () => "The report could not be deleted. Please try again.",
+  },
   REPORT_GENERATION_FAILED: {
     status: 500,
     message: () => "The PDF report could not be generated. Please try again.",

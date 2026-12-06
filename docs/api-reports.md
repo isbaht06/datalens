@@ -59,6 +59,13 @@ REPORT_FILE_MISSING 404 (the stored PDF is gone: generate the report again).
 The global Helmet headers (`X-Frame-Options: SAMEORIGIN`, CSP `frame-ancestors 'self'`) are unchanged. The client therefore
 fetches the PDF with axios and shows it from a `blob:` URL of its own page instead of framing the API URL.
 
+## DELETE /api/reports/:reportId  (Day 12)
+Deletes one report: the stored PDF FIRST, then the record (same order as dataset deletion, D39). Result:
+`{ reportId, deleted: true }`. A PDF that is already missing counts as deleted. Errors: INVALID_REPORT_ID 400,
+REPORT_NOT_FOUND 404 (also on a second delete), DATABASE_UNAVAILABLE 503, REPORT_DELETE_FAILED 500 (the PDF could not be
+removed; the record is kept and the delete can be repeated). A report in any status can be deleted, `failed` ones included.
+Deleting a report does not touch its dataset or analysis. Reports are also removed (record and PDF) when their dataset is deleted.
+
 ## Storage
 PDFs are written once (flag `wx`) to `server/reports/<reportId>.pdf` (folder configurable with the optional `REPORT_DIR`, gitignored),
 named only from the report id. They survive a server restart; on ephemeral cloud hosting they would not (same limit as uploads).

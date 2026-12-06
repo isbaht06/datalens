@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  createDeleteReport,
   createDownloadReport,
   createGenerateReport,
   createGetReport,
@@ -13,7 +14,8 @@ import {
 //   GET  /reports/:reportId        one report's metadata
 //   GET  /reports/:reportId/preview    the PDF, Content-Disposition: inline
 //   GET  /reports/:reportId/download   the PDF, Content-Disposition: attachment
-// No new HTTP method is needed, so the CORS setting of app.js is unchanged.
+//   DELETE /reports/:reportId      delete the record and its PDF (Day 12)
+// DELETE is already allowed by the CORS setting of app.js.
 export function createReportRoutes(reportService) {
   const router = Router();
   router.post("/datasets/:id/reports", createGenerateReport(reportService));
@@ -21,5 +23,6 @@ export function createReportRoutes(reportService) {
   router.get("/reports/:reportId", createGetReport(reportService));
   router.get("/reports/:reportId/preview", createPreviewReport(reportService));
   router.get("/reports/:reportId/download", createDownloadReport(reportService));
+  router.delete("/reports/:reportId", createDeleteReport(reportService));
   return router;
 }
