@@ -8,6 +8,7 @@ import { createChartService } from "./services/chartService.js";
 import { createChatService } from "./services/chatService.js";
 import { createConversationService } from "./services/conversationService.js";
 import { createDatasetService } from "./services/datasetService.js";
+import { createReportService } from "./services/reportService.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 // Builds the Express app. Kept separate from server.js so tests can import it.
@@ -16,12 +17,14 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 // `analysisService` (Day 5), `chartService` (Day 7) and `chatService` (Day 9, Gemini).
 // `conversationService` (Day 10) stores the chat history; the default chat service saves into it and
 // the default dataset service deletes the history together with the dataset.
+// `reportService` (Day 11) generates, stores and serves the PDF reports.
 export function createApp({
   conversationService = createConversationService(),
   datasetService = createDatasetService({ relatedCleanups: [(id) => conversationService.deleteForDataset(id)] }),
   analysisService = createAnalysisService(),
   chartService = createChartService(),
   chatService = createChatService({ conversationService }),
+  reportService = createReportService(),
 } = {}) {
   const app = express();
 
@@ -45,7 +48,7 @@ export function createApp({
 
   app.use(express.json({ limit: "1mb" })); // file uploads use Multer
 
-  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService }));
+  app.use("/api", createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService, reportService }));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

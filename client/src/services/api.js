@@ -112,6 +112,43 @@ export async function deleteConversation(id, conversationId) {
   return response.data.data;
 }
 
+// PDF reports (Day 11). Generating can take a while (charts, optional Gemini summary), so the timeout
+// is longer than the 15 s default. Resolves to the report's metadata (status "generated").
+export async function generateReport(datasetId, body) {
+  const response = await http.post(`/datasets/${encodeURIComponent(datasetId)}/reports`, body, { timeout: 120000 });
+  return response.data.data;
+}
+
+// Report history, newest first: { reports, page, limit, totalReports, totalPages }. `datasetId` is optional.
+export const getReports = ({ datasetId, page = 1, limit = 10 } = {}) => get("/reports", { datasetId, page, limit });
+
+// One report's metadata.
+export const getReport = (reportId) => get(`/reports/${encodeURIComponent(reportId)}`);
+
+// The stored PDF as a Blob. `mode` is "preview" (shown in the page) or "download". The PDF is fetched
+// through axios (so CORS and the API base URL work as for every call) and shown from a blob: URL of
+// THIS page, which is why the server's Helmet frame headers never had to be relaxed. For an error the
+// body is the usual JSON envelope, so it is read here and turned into the same { code, message, status }.
+export async function fetchReportPdf(reportId, mode = "preview") {
+  const response = await http.get(`/reports/${encodeURIComponent(reportId)}/${mode}`, {
+    responseType: "blob",
+    timeout: 60000,
+    validateStatus: () => true,
+  });
+  if (response.status >= 200 && response.status < 300) return response.data;
+  let apiError = null;
+  try {
+    apiError = JSON.parse(await response.data.text())?.error ?? null;
+  } catch {
+    // not JSON: fall through to the generic message
+  }
+  throw {
+    code: apiError?.code ?? "UNKNOWN_ERROR",
+    message: apiError?.message ?? `Unexpected server response (${response.status}).`,
+    status: response.status,
+  };
+}
+
 // Runs the analysis on the server and resolves to the new version. Large files can take a
 // while, so the timeout is longer than the 15 s default.
 export async function runAnalysis(id) {

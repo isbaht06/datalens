@@ -1,5 +1,5 @@
 import PageHeader from "../components/ui/PageHeader";
-import ComingSoon from "../components/ui/ComingSoon";
+import ReportsPanel from "../features/reports/ReportsPanel";
 
 // Route: /reports   (FR-09)
 export default function ReportsPage() {
@@ -7,17 +7,9 @@ export default function ReportsPage() {
     <>
       <PageHeader
         title="Reports"
-        description="Generate, view and manage analysis reports for your datasets."
+        description="Generate PDF reports from your analysis and open the ones you made before."
       />
-      <ComingSoon
-        title="PDF reports"
-        planned="Planned: Days 11 and 12"
-        items={[
-          "Choose which sections to include",
-          "Download a multi-page PDF with real tables and charts",
-          "Report history that survives a restart",
-        ]}
-      />
+      <ReportsPanel />
     </>
   );
 }

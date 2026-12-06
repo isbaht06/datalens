@@ -347,3 +347,37 @@ Viva Q&A
 - How is a conversation kept inside its dataset? Every lookup uses both ids ({_id, datasetId}); another dataset gets CONVERSATION_NOT_FOUND, the same answer as for an id that does not exist.
 - Does the earlier conversation make Gemini less grounded? The last 6 messages are only given as a labelled block "not a source of facts"; every number must still come from the context or the tools, and the system rules are unchanged.
 - Why does deleting a dataset also delete chats? `datasetService` runs injected cleanup functions after deleting the file and before deleting the record; they are repeatable, so a failed delete can be retried.
+
+## Day 11 - PDF reports and the Decorator pattern
+
+**Decorator pattern (SCD requirement 3), services/reports/**
+
+| Role | Class | File |
+|---|---|---|
+| Component (interface) | `ReportComponent` (abstract: `render(context)`, `sections` getter) | ReportComponent.js |
+| Concrete component | `BaseReport` (title block: title, date, dataset name and size, analysis version) | BaseReport.js |
+| Decorator (abstract) | `SectionDecorator extends ReportComponent` - HAS a wrapped `ReportComponent`; `render()` = wrapped first, then `renderSection()` | SectionDecorator.js |
+| Concrete decorators | `OverviewSectionDecorator`, `StatisticsSectionDecorator`, `QualitySectionDecorator`, `PatternsSectionDecorator`, `OutliersSectionDecorator`, `ChartsSectionDecorator`, `AiSummarySectionDecorator` | sections/ |
+| Client of the pattern | `composeReport(sectionKeys)` wraps `BaseReport` in one decorator per selected section, always in the fixed order of SECTION_KEYS | composeReport.js |
+
+Relationships for the class diagram (U2, U4): `SectionDecorator` --|> `ReportComponent` (inheritance); `SectionDecorator` o--> `ReportComponent` (it holds the wrapped component; multiplicity 1); `BaseReport` --|> `ReportComponent`; each concrete decorator --|> `SectionDecorator`; `ReportService` (the code behind UML ReportController) --> `composeReport` / `generatePdf`; `ReportService` --> `Report` (creates), `AnalysisResult` (uses, `analysisId` + `analysisVersion` stored: U6), `Dataset` (uses).
+
+Example: sections `["overview", "outliers"]` give `OutliersSectionDecorator(OverviewSectionDecorator(BaseReport))`. `render()` runs BaseReport, then Overview, then Outliers. Adding a section = one new subclass and one line in `composeReport`; no `if` chain in the report code.
+
+Why it is real, not decoration: the optional sections of the PRD (overview, statistics, quality, patterns, outliers, charts, AI summary) are exactly the decorators, the user's ticks pick which ones wrap the base report, and the tests check the chain (`report.component...`), the order and what each decorator writes.
+
+**Other new modules (no further pattern):** `PdfWriter` (layout over jsPDF: page cursor, tables with jspdf-autotable, footers with page numbers), `chartPainter` (vector drawing of the five chart types from the Day 7 `ChartBuilder` output), `reportFormat`, `reportRequest` (validation; chart requests go through the Day 7 `parseChartQuery`), `aiSummary` (reuses Day 9 `answerQuestion` with a fixed question), `reportService`, `reportController`, `reportRoutes`, `reportStorage`, model `Report` (Entity). Boundary side: `ReportsPage` -> `ReportsPanel` (ReportPage in the UML) with `GenerateReportForm`, `ReportChartPicker`, `ReportList`; `ReportDetailPage` with `ReportDetails` and `PdfViewer`.
+
+**Report lifecycle (U3):** generating -> generated | failed. A request that is refused (bad request, no analysis, unsuitable chart, AI error) creates nothing; only a failure while drawing or saving the PDF leaves a `failed` record with its message.
+
+**Differences from the submitted diagrams (Day 13):** `Report` has `analysisId`, `analysisVersion`, `sections`, `charts`, `status`, `pageCount`, `sizeBytes`, `storedFileName` (the diagram only has `reportId` and `fileName`); `ReportController.generateReport(id)` became `ReportService.generateReport(datasetId, body)`; `collectAnalysisResults()` is the service reading the newest saved `AnalysisResult`; preview is an extra behaviour (U7) shown by `PdfViewer`.
+
+**Call flow of POST /api/datasets/:id/reports:** validate id and body -> dataset and newest analysis -> check the analysis can supply the sections -> (charts / AI) parse the stored file once, build each chart with `ChartBuilder`, ask Gemini -> save `Report` (generating) -> `composeReport` + `render` -> save PDF file -> mark generated -> response.
+
+Viva Q&A
+- Why Decorator and not if-statements? Each section is optional and independent; wrapping lets the user's choice build the report from small classes, and a new section never changes existing code.
+- What is the difference between Strategy and Decorator here? Strategy (analysis, charts) swaps ONE algorithm; Decorator stacks several pieces of behaviour so each adds its part after the wrapped one.
+- Why are charts drawn on the server instead of copied from the screen? The PDF is made by the server, so there is no browser to capture; the same `ChartBuilder` data that feeds the screen charts is drawn with jsPDF shapes, so the numbers are identical and the result does not depend on the user's browser.
+- Why can the PDF not show every alphabet? jsPDF's built-in fonts cover Western European characters; others become `?` and the report says so.
+- How do you know the AI summary is not mixed with facts? It sits in its own labelled box, lists the facts the model says it used, names the model, and is produced by the Day 9 assistant under the same grounding rules.
+- Why not relax Helmet for the preview? A `blob:` URL belongs to the client's own origin, so the API's frame headers never apply; a test asserts the headers are still there.
