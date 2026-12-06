@@ -47,5 +47,7 @@ export const config = Object.freeze({
   // Where original uploaded files are kept (gitignored). A relative UPLOAD_DIR is resolved
   // from server/; an absolute one is used as written. Default: server/uploads.
   uploadDir: path.resolve(serverRoot, process.env.UPLOAD_DIR || "uploads"),
+  // Where generated PDF reports are kept (gitignored, Day 11). Same rules as UPLOAD_DIR; default server/reports.
+  reportDir: path.resolve(serverRoot, process.env.REPORT_DIR || "reports"),
   allowedExtensions: Object.freeze([".csv", ".xlsx"]),
 });

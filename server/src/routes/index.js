@@ -5,9 +5,10 @@ import { createAnalysisRoutes } from "./analysisRoutes.js";
 import { createChartRoutes } from "./chartRoutes.js";
 import { createChatRoutes } from "./chatRoutes.js";
 import { createDatasetRoutes } from "./datasetRoutes.js";
+import { createReportRoutes } from "./reportRoutes.js";
 
 // All API routes are registered here and mounted under /api in app.js.
-export function createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService }) {
+export function createApiRoutes({ datasetService, analysisService, chartService, chatService, conversationService, reportService }) {
   const router = Router();
   router.use("/health", healthRoutes);
   router.use("/config", configRoutes);
@@ -15,5 +16,6 @@ export function createApiRoutes({ datasetService, analysisService, chartService,
   router.use("/datasets", createAnalysisRoutes(analysisService));
   router.use("/datasets", createChartRoutes(chartService));
   router.use("/datasets", createChatRoutes(chatService, conversationService));
+  router.use("/", createReportRoutes(reportService)); // POST /datasets/:id/reports and GET /reports...
   return router;
 }

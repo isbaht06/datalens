@@ -8,6 +8,7 @@ node_modules/
 
 # Uploaded private data and generated files
 server/uploads/
+server/reports/
 
 # Build output and logs
 dist/
