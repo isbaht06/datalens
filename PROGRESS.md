@@ -1,6 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 11 – PDF reports with the Decorator pattern (IMPLEMENTED in the sandbox, awaiting student verification; nothing committed). Days 1–10 were reported verified, merged and tagged by the student (Day 10 at commit d5d321d, tag day-10-complete).
+**Current stage:** Day 11 – PDF reports with the Decorator pattern (IMPLEMENTED AND VERIFIED on 2026-12-06; Git commit, merge, and tag pending). Days 1–10 verified, merged, and tagged.
 
 ## Day tracker
 
@@ -16,7 +16,7 @@
 | 8   | Data Explorer                                          | Complete (verified 2026-12-04) |
 | 9   | Gemini backend                                         | Complete (verified 2026-12-05) |
 | 10  | Assistant UI + chat persistence                        | Complete (verified 2026-12-05) |
-| 11  | PDF reports (Decorator pattern)                        | Implemented, awaiting student verification |
+| 11  | PDF reports (Decorator pattern)                        | Complete (verified 2026-12-06) |
 | 12  | History, deletion, activity                            | Not started                    |
 | 13  | E2E testing, security, UML update                      | Not started                    |
 | 14  | Docs, demo, viva notes                                 | Not started                    |
@@ -177,7 +177,7 @@
 
 ### Day 11 – PDF reports and the Decorator pattern (IMPLEMENTED, awaiting student verification)
 
-- [x] Server: models/Report.js; utils/reportErrors.js; services/storage/reportStorage.js; services/reports/ (ReportComponent, BaseReport, SectionDecorator, sections/*Decorator.js x7, composeReport, PdfWriter, chartPainter, reportFormat, reportRequest, generatePdf, aiSummary); services/reportService.js; controllers/reportController.js; routes/reportRoutes.js; app.js, routes/index.js, config/env.js (REPORT_DIR), .env.example, .gitignore (server/reports/), package.json (jspdf, jspdf-autotable)
+- [x] Server: models/Report.js; utils/reportErrors.js; services/storage/reportStorage.js; services/reports/ (ReportComponent, BaseReport, SectionDecorator, sections/\*Decorator.js x7, composeReport, PdfWriter, chartPainter, reportFormat, reportRequest, generatePdf, aiSummary); services/reportService.js; controllers/reportController.js; routes/reportRoutes.js; app.js, routes/index.js, config/env.js (REPORT_DIR), .env.example, .gitignore (server/reports/), package.json (jspdf, jspdf-autotable)
 - [x] Client: features/reports (reportRules, useReports, useReportDownload, savePdf, ReportsPanel, GenerateReportForm, ReportChartPicker, ReportList, ReportStatusBadge, ReportDetails, PdfViewer); ReportsPage and ReportDetailPage no longer use ComingSoon; api.js: generateReport, getReports, getReport, fetchReportPdf
 - [x] Tests (delivery sandbox, actually run): server 643 of 672 pass; the 29 failures are the same sandbox-only XLSX tests as before Day 11 (SheetJS 0.18.5 instead of 0.20.3); all 59 new tests pass (reportDecorators 17, reportRequest 5, reportStorage 7, reportPdf 12, reportRoutes 17 incl. a simulated restart, header and CORS checks); no existing test changed. Client 140/140 pass (12 new), lint clean, build succeeds.
 - [x] Real-browser check (headless Chromium, built client, real Express app with in-memory models and a scripted Gemini): 25 checks pass (not-analyzed guidance, default and custom sections, chart picker incl. duplicate refusal, generating/success states, history, reload persistence, details page, blob preview holds a real PDF, download file name and contents read back with pdftotext, AI error with guidance and retry, no-section validation, unknown/invalid report ids, 390 px layout, no unexpected console errors).
