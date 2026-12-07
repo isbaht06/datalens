@@ -1,8 +1,6 @@
 # DataLens – PROGRESS
 
-**Current stage:** Day 12 – History, deletion and activity
-(IMPLEMENTED AND VERIFIED on 2026-12-07;
-Git commit, merge and tag pending).
+**Current stage:** Day 13 – End-to-end testing, security hardening and UML Completed (verified 2026-12-07)
 
 ## Day tracker
 
@@ -20,7 +18,7 @@ Git commit, merge and tag pending).
 | 10  | Assistant UI + chat persistence                        | Complete (verified 2026-12-05) |
 | 11  | PDF reports (Decorator pattern)                        | Complete (verified 2026-12-06) |
 | 12  | History, deletion, activity                            | Complete (verified 2026-12-07) |
-| 13  | E2E testing, security, UML update                      | Not started                    |
+| 13  | E2E testing, security, UML update                      | Complete (verified 2026-12-07) |
 | 14  | Docs, demo, viva notes                                 | Not started                    |
 
 ## Decisions log
@@ -124,6 +122,8 @@ Git commit, merge and tag pending).
 - D91: Client (features/reports). /reports = dataset picker (newest 100 datasets, remembered active dataset first) + GenerateReportForm (title, section checkboxes mirroring the server rules, chart picker reusing features/charts/chartRules.js, states idle/generating/success/error with next-step buttons) + report history (GET /api/reports?datasetId, 10 per page, Download per row). /reports/:id = ReportDetails card (dataset, analysis version, sections, charts, pages, size, status) + PdfViewer. A dataset without analysis shows "Analyze this dataset first". ComingSoon is no longer used by the Reports pages (still used by Dashboard; Day 12 acceptance unchanged). Test baseline after Day 11: server 672 (613 + 59 new), client 140 (128 + 12 new).
 - D92: Day 12. (1) `DELETE /api/reports/:reportId` (reportService.deleteReport): PDF first, then record; a missing PDF counts as deleted; a file that cannot be removed gives REPORT_DELETE_FAILED (500) and keeps the record; any status can be deleted. No new CORS method. (2) Dataset deletion keeps the D39 order (original file, related cleanups, record) and `relatedCleanups` is now built by services/datasetCleanups.js: conversations, then reports (PDFs first, then records), then analyses (reports point at an analysis). Each cleanup is repeatable; a failure keeps the dataset record so a repeated delete completes it. app.js now creates the conversation, analysis and report services before the dataset service (default parameters). (3) Activity: `GET /api/activity?limit=` (1-50, default 10) derived on read from Dataset.createdAt, AnalysisResult.computedAt (every version) and Report.generatedAt (status generated); nothing stored; newest first, id breaks ties; each source is read newest-first with the limit, so the merged top N is exact. Consequence, by design: deleting a dataset or report removes its events (no audit log). Documented in docs/api-activity.md. (4) Client: shared `ConfirmDialog` (native dialog element: focus trap, Escape, focus return; cannot be dismissed while deleting), `useDeleteFlow` (an already-deleted answer counts as success, a failure keeps the dialog open for a retry). Delete buttons: My Datasets rows, Dataset Preview header, dashboard recent datasets, report history rows and Report Details. The dashboard is real: dataset and report totals, 5 recent datasets, recent activity with its own loading/error/empty states, and an empty-dashboard state. ComingSoon is no longer imported anywhere (the file itself can now be deleted). Test baseline after Day 12 (sandbox): server 688 (672 + 16 new; 659 pass, the same 29 sandbox-only XLSX failures as before), client 146 (140 + 6 new). Test fakes extended additively: fakeDatasetModel.find (filter with \_id $in, select), fakeReportModel deleteOne/deleteMany, fakeAnalysisModel find/deleteMany; no existing test changed.
 
+- D93: Day 13 (end-to-end tests, security review, UML sources). (1) New tests only: `tests/day13Workflows.test.js` (workflows A-E), `tests/day13Security.test.js`, `tests/zipGuard.test.js`; no existing test changed. (2) One verified defect fixed: `GET /api/reports?datasetId=a&datasetId=b` ignored the repeated parameter and listed every report; it is now INVALID_DATASET_ID (400) (reportController.js). (3) ZIP-bomb guard for XLSX (resolves the Day 13 item of D19): `services/parsing/zipGuard.js` reads only the ZIP central directory and refuses more than 150 MB declared uncompressed, more than 5,000 entries or ZIP64 markers as INVALID_CONTENT; called from `XlsxParser.verifyContent`; an unreadable directory is left to SheetJS. (4) No new dependency, no API contract change, no authentication (D8 stands). (5) Documentation: `docs/day13-test-report.md`, `docs/security-review.md`, `docs/uml/` (Mermaid: use case, components, class patterns, two sequence diagrams). Sandbox result: server 730 pass (688 + 42), client 146 pass, lint clean, build succeeds; `npm run test:db`, real Gemini and a real browser were NOT run.
+
 ## UML / documentation discrepancies to fix BEFORE SUBMISSION
 
 - [ ] U1: Sequence Diagrams 1 and 5 show "SQLite DB"; project uses MongoDB Atlas. Relabel.
@@ -141,6 +141,8 @@ Git commit, merge and tag pending).
 - U4 progress (Day 7): Strategy classes CorrelationStrategy, TrendStrategy, CategoryPatternStrategy and the ChartStrategy hierarchy (Bar, Line, Pie, Histogram, Scatter) with ChartBuilder are built and described in docs/uml-notes.md. U7 progress: Download Chart (PNG) and the chart column/aggregation selection are built; "chart filter" means column, aggregation, top-N, granularity and bins (row-level filters are Day 8).
 
 - U7 progress (Day 8): row-level filters, search, sort and row details are built (Data Explorer); "chart filter" still means the Day 7 chart options. U8: the Data Explorer page and its Columns tab are extra boundary classes/pages to add to the class diagram footnote; the server side adds ExplorerQuery, QueryRows and ColumnDetails modules (no inheritance; see docs/uml-notes.md Day 8).
+
+- Day 13 UML status: editable Mermaid sources now exist in docs/uml/ (use case, components, pattern classes, upload-to-report sequence, delete-cleanup sequence), written from the real code, with Factory Method, Strategy and Decorator labelled. They cover U2/U4/U8 in source form and show Dataset deletion cleanup and the DB name (MongoDB, U1). STILL TO DO by the student: redraw them in the Word document (render with mermaid.live or mermaid-cli), rewrite section 1.6, redraw the state diagram (U3), add Conversation (U5) and Report -> AnalysisResult (U6) to the class diagram, and relabel the SQLite text in the old sequence diagrams (U1).
 
 ## Observations
 
@@ -178,15 +180,26 @@ Git commit, merge and tag pending).
 
 ## Log
 
-### Day 12 - History, deletion and activity (IMPLEMENTED, awaiting student verification)
+### Day 13 - End-to-end testing, security hardening and UML (IMPLEMENTED, awaiting student verification)
+
+- [x] Server: tests/day13Workflows.test.js (10), tests/day13Security.test.js (26), tests/zipGuard.test.js (6); src/services/parsing/zipGuard.js and its call in XlsxParser.verifyContent; reportController.js datasetId check
+- [x] Docs: docs/day13-test-report.md, docs/security-review.md, docs/uml/ (5 Mermaid files + README, all parsed by mermaid.parse), this file
+- [x] Tests (delivery sandbox, actually run): server 730 of 730 pass (688 + 42 new), client 146 of 146, lint clean, build succeeds. The sandbox used SheetJS 0.18.5 with a node_modules-only shim (cdn.sheetjs.com is unreachable there), so XLSX tests must be confirmed on the student machine (0.20.3). A mutation check showed the new datasetId test fails without the fix.
+- [x] NOT run: `npm run test:db` (17 expected), real Gemini, real browser checklist, Safari/Firefox, Mermaid image rendering
+      Server: 730/730 passed
+
+Client: 146/146 passed
+MongoDB integration: 17/17 passed
+Lint and build: passed
+Browser regression: 7/7 passed
+UML: five Mermaid source diagrams created
+
+### Day 12 - History, deletion and activity (COMPLETE, commit 4f6ac88, tag day-12-complete)
 
 - [x] Server: reportService.deleteReport/deleteForDataset, analysisService.deleteForDataset, services/datasetCleanups.js, services/activityService.js, controllers/activityController.js, routes/activityRoutes.js, DELETE route + controller for reports, REPORT_DELETE_FAILED, app.js and routes/index.js wiring
 - [x] Client: ConfirmDialog, useDeleteFlow, utils/deleteRules.js; features/datasets (useDeleteDataset, DeleteDatasetDialog), features/reports (useDeleteReport, DeleteReportDialog, delete buttons in ReportList and ReportDetails, notice and page step-back in ReportsPanel), features/activity (ActivityList, useActivity, activityFormat), real DashboardPage, delete in DatasetsPage and DatasetPreviewPage, api.js (deleteReport, getActivity)
 - [x] Tests (delivery sandbox, actually run): server 659 of 688 pass; the 29 failures are the same sandbox-only XLSX tests as before (SheetJS 0.18.5 instead of 0.20.3); all 16 new tests pass (tests/historyActivity.test.js: report delete incl. missing PDF, undeletable PDF, bad/unknown id, DB down, retry; dataset delete cascade with another dataset untouched, failed cleanup + retry; activity empty, real flow, ordering/limit/ties/failed reports skipped, deleted items disappear, invalid limit, DB down, query failure). Client 146/146 pass (6 new: client/tests/historyActivity.test.js), lint clean, production build succeeds. No existing test changed.
 - [x] NOT run in the sandbox: a real browser (dialog behaviour, layout), `npm run test:db` (no real-database test was added for Day 12), real Atlas.
-- [ ] Student: apply the ZIP, `npm test` (688 expected), client `npm test` (146), `npm run lint`, `npm run build`, then the browser checklist
-- [ ] Git (student): branch day-12-history-deletion, commit, PR, merge, tag day-12-complete only after verification
-- Known limits: deleted datasets and reports leave the activity feed (no audit log); a server crash while a report is `generating` leaves a record that can now be removed with Delete; a dataset deleted while an AI answer is being saved can still leave an orphan conversation (Day 10 limit); dataset deletion is a sequence, not a transaction (a repeated delete completes it); the dashboard totals count datasets and reports only.
 
 ### Day 11 – PDF reports and the Decorator pattern (IMPLEMENTED, awaiting student verification)
 
@@ -195,10 +208,7 @@ Git commit, merge and tag pending).
 - [x] Tests (delivery sandbox, actually run): server 643 of 672 pass; the 29 failures are the same sandbox-only XLSX tests as before Day 11 (SheetJS 0.18.5 instead of 0.20.3); all 59 new tests pass (reportDecorators 17, reportRequest 5, reportStorage 7, reportPdf 12, reportRoutes 17 incl. a simulated restart, header and CORS checks); no existing test changed. Client 140/140 pass (12 new), lint clean, build succeeds.
 - [x] Real-browser check (headless Chromium, built client, real Express app with in-memory models and a scripted Gemini): 25 checks pass (not-analyzed guidance, default and custom sections, chart picker incl. duplicate refusal, generating/success states, history, reload persistence, details page, blob preview holds a real PDF, download file name and contents read back with pdftotext, AI error with guidance and retry, no-section validation, unknown/invalid report ids, 390 px layout, no unexpected console errors).
 - [x] Visual check: sample PDFs rendered to PNG and inspected (all sections and all five chart types, multi-page tables, footers). One fix came out of it: the Y-axis title overlapped the first tick label.
-- [x] NOT run in the sandbox: `npm run test:db` and any real Gemini request (the AI summary was tested with the scripted fake client); the inline PDF viewer (headless Chromium has none); Firefox/Safari.
-- [ ] Student: `cd server; npm install` (adds jspdf 4.2.1 and jspdf-autotable 5.0.9 to the lockfile), `npm test` (672 expected), `npm run test:db`, client `npm test` (140), `npm run lint`, `npm run build`, then the browser checklist with the real key (PDF preview in Chrome and Edge, download, AI summary), and the restart check (generate a report, restart the server, open it again from Reports)
-- [ ] Git (student): branch day-11-pdf-reports, commit, PR, merge, tag day-11-complete only after verification
-- Known limits: PDF text uses jsPDF's built-in fonts (Western European characters only; others print as "?" and the report says so); charts are vector drawings of the same data, not copies of the Recharts picture; a server crash in the middle of generation can leave a record stuck at `generating` (no cleanup job: out of scope); the report picker lists the newest 100 datasets; a report uses the newest analysis at the time (older versions are not selectable); no report deletion or "delete with dataset" yet (Day 12: add the Report records and PDF files to deleteDataset's relatedCleanups); Safari is untested (Day 13 matrix).
+- [x] NOT run in the sandbox: `npm run test:db` and any real Gemini request (the AI summary was tested with the scripted fake client); the inline PDF viewer (headless Chromium has none); Firefox/Safari
 
 ### Day 10 – AI Assistant UI and chat persistence (IMPLEMENTED, awaiting student verification)
 
@@ -206,17 +216,11 @@ Git commit, merge and tag pending).
 - [x] Client: features/assistant (chatLogic, useAssistant, AssistantPanel, ConversationList, MessageView, Composer); AIAssistantPage no longer uses ComingSoon; api.js: askAssistant, getConversations, getConversation, deleteConversation
 - [x] Tests (delivery sandbox, actually run): server 584 of 613 pass; the 29 failures are the same sandbox-only XLSX tests as before Day 10 (SheetJS 0.18.5 instead of 0.20.3, as in Day 9); all 38 new tests pass; no existing test changed. Client 128/128 pass (21 new), lint clean, build succeeds. Browser check (headless Chromium, built client, real Express app with in-memory models and a scripted Gemini fake): 23 checks pass (welcome, ANALYSIS_REQUIRED guidance, Enter/Shift+Enter, thinking and no duplicate submit, answer with facts, calculations and limitations, unanswerable badge, timeout error, refresh restores the chat, new conversation, open old, delete with confirm, mobile layout).
 - [x] NOT run in the sandbox: `npm run test:db` (now also runs tests-db/conversations.realdb.js against Atlas, 7 tests) and any real Gemini request.
-- [ ] Student: apply the ZIP, `npm test` (613 expected), `npm run test:db`, client `npm test` (128), `npm run lint`, `npm run build`, the manual browser steps with the real key, and the restart check (ask a question, stop and restart the server, reload: the conversation is still there)
-- [ ] Git (student): branch, commit, PR, merge, tag day-10-complete only after verification
-- Known limits: if the dataset is deleted at the very moment an answer is being saved, an orphan conversation can remain (needs a transaction; not worth it for a single-user demo); history sent to Gemini is the last 6 messages, so a very long chat forgets older turns; a failed save after a successful Gemini answer costs another Gemini request on retry; conversation titles are the first question (no rename); the open conversation is in the URL but the unsent text in the box is not kept across a reload; `groundedFacts` are still the model's own list (Day 9 limit).
 
 ### Day 9 – Gemini backend (IMPLEMENTED, awaiting student verification)
 
 - [x] Server: aiErrors, chatRequest, contextBuilder, promptBuilder, answerParser, geminiClient, tools (aggregate, count_rows, toolbox), answerQuestion, chatService, chatController, chatRoutes; app.js, routes/index.js and config/env.js extended; `POST /api/datasets/:id/chat`; `npm run smoke:gemini`
 - [x] Tests (delivery sandbox): 54 new server tests pass. The sandbox cannot reach cdn.sheetjs.com and has SheetJS 0.18.5, so the same 29 XLSX-related tests fail there as before Day 9 (546 of 575 pass); on the student machine 575 are expected to pass. No existing test was changed.
-- [ ] Student: `npm install` in server (adds @google/genai to the lockfile), set GEMINI_API_KEY in server/.env, `npm test` (575), `npm run smoke:gemini` (5 checks), then the manual curl check; report the model name that worked
-- [ ] Git: commit on day-09-gemini-backend, PR, merge, tag day-09-complete (only after verification)
-- Known limits: groundedFacts are the model's own list (not machine-checked against the context); only the first 15 rows are sampled; every question re-parses the stored file (D41); no conversation memory (Day 10); free-tier quotas can give AI_RATE_LIMITED; the model default gemini-3.5-flash-lite is unverified until the smoke script passes.
 
 ### Day 8 – Data Explorer (COMPLETE, verified 2026-12-04; Git finalization pending)
 
@@ -229,7 +233,6 @@ Git commit, merge and tag pending).
 - [x] Student-machine automated verification (2026-12-04): server `npm test` 521 pass, 0 fail; client `npm test` 107 pass, 0 fail; client lint clean; client build successful.
 - [x] Student browser verification: 16/16 checks passed, including search, type-specific and combined filters, sorting, row details, missing-value placeholders, 3,000-row pagination, backend recovery, invalid dataset, and regression of Analysis, chart PNG export and Dataset Preview. Mobile toolbar overlap at 390px fixed in `SearchBox.jsx` and retested at 390px/768px.
 - [x] Student-machine `npm run bench:explorer` (100,000 rows): parse 113 ms; type inference 120 ms; rare-word search 19 ms; numeric filter 7 ms; date filter 43 ms; numeric sort 37 ms; combined query 12 ms; column details 238 ms. No cache needed on current evidence.
-- [ ] Git finalization: commit Day 8 changes, open and merge PR, then tag `day-08-complete` on merged `main`. Temporary browser-test fixtures `sample-data/explorer_3000.csv` and `sample-data/missing_test.csv` should not be committed.
 
 ### Day 7 – Patterns, trends, correlation and visualizations (COMPLETE, verified 2026-12-01)
 

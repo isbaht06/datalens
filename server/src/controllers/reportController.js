@@ -1,5 +1,6 @@
 import { sendSuccess } from "../utils/response.js";
 import { LIST_PAGINATION, parsePagination } from "../utils/pagination.js";
+import { datasetError } from "../utils/datasetErrors.js";
 
 // Report handlers (module named after the UML control class ReportController, D7).
 // Built by factories so the report service can be replaced in tests (D31).
@@ -11,7 +12,11 @@ export const createGenerateReport = (service) => async (req, res) =>
 // GET /api/reports?page=&limit=&datasetId=   the report history, newest first
 export const createListReports = (service) => async (req, res) => {
   const paging = parsePagination(req.query, LIST_PAGINATION);
-  const datasetId = typeof req.query.datasetId === "string" && req.query.datasetId !== "" ? req.query.datasetId : null;
+  // A repeated datasetId (?datasetId=a&datasetId=b arrives as an array) used to be ignored silently, which
+  // listed EVERY report. It is rejected instead (Day 13), like every other malformed query value (D38).
+  const rawDatasetId = req.query.datasetId;
+  if (rawDatasetId !== undefined && typeof rawDatasetId !== "string") throw datasetError("INVALID_DATASET_ID");
+  const datasetId = rawDatasetId === undefined || rawDatasetId === "" ? null : rawDatasetId;
   sendSuccess(res, await service.listReports({ ...paging, datasetId }));
 };
 

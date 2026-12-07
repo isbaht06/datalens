@@ -1,0 +1,46 @@
+%% DataLens use case diagram (flowchart notation). One actor: the user (no login, decision D8).
+flowchart LR
+  user(["User<br/>(no authentication)"])
+  subgraph system["DataLens"]
+    direction TB
+    uc1(["FR-01 Upload CSV / XLSX dataset"])
+    uc2(["FR-02 Validate file and content"])
+    uc3(["FR-03 Run automatic analysis"])
+    uc4(["FR-04 View statistics, missing values, duplicates"])
+    uc5(["FR-05 View patterns, trends, correlations, outliers"])
+    uc6(["FR-06 Explore interactive charts, download chart PNG"])
+    uc7(["FR-07 Ask questions about the dataset (AI assistant)"])
+    uc8(["FR-08 Receive grounded answers, facts and limitations"])
+    uc9(["FR-09 Generate and download PDF report"])
+    s1(["Browse, search, filter, sort records (Data Explorer)"])
+    s2(["List and open datasets"])
+    s3(["Delete dataset (with confirmation)"])
+    s4(["View report history, preview, delete report"])
+    s5(["View, open, delete conversations"])
+    s6(["View dashboard totals and recent activity"])
+    s7(["Choose worksheet of an XLSX workbook"])
+  end
+  gemini[/"Gemini API<br/>(external, server side)"/]
+
+  user --- uc1
+  user --- uc3
+  user --- uc4
+  user --- uc5
+  user --- uc6
+  user --- uc7
+  user --- uc9
+  user --- s1
+  user --- s2
+  user --- s3
+  user --- s4
+  user --- s5
+  user --- s6
+  uc1 -. "«include»" .-> uc2
+  uc1 -. "«extend»" .-> s7
+  uc7 -. "«include»" .-> uc8
+  uc8 --- gemini
+  uc9 -. "«extend» optional AI summary" .-> gemini
+  uc4 -. "«include»" .-> uc3
+  uc5 -. "«include»" .-> uc3
+  uc9 -. "«include» saved analysis" .-> uc3
+  uc7 -. "«include» saved analysis" .-> uc3

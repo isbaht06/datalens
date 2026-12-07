@@ -1,0 +1,108 @@
+%% The three design patterns, exactly as implemented in server/src/services.
+classDiagram
+  direction LR
+
+  %% ---------- FACTORY METHOD (parsing/) ----------
+  class ParserCreator {
+    <<creator, abstract>>
+    +createParser() Parser
+    +parseFile(file, limits) ParsedDataset
+  }
+  class CsvParserCreator { +createParser() CsvParser }
+  class XlsxParserCreator { +createParser() XlsxParser }
+  class Parser {
+    <<product, abstract>>
+    +fileType
+    +verifyContent(buffer)
+    +parse(buffer, options)
+  }
+  class CsvParser
+  class XlsxParser
+  ParserCreator <|-- CsvParserCreator
+  ParserCreator <|-- XlsxParserCreator
+  Parser <|-- CsvParser
+  Parser <|-- XlsxParser
+  ParserCreator ..> Parser : createParser()
+  CsvParserCreator ..> CsvParser : creates
+  XlsxParserCreator ..> XlsxParser : creates
+  class parserSelector {
+    <<module>>
+    +getParserCreator(extension)
+  }
+  parserSelector ..> ParserCreator : returns one
+  class DatasetController {
+    <<module, client of the factory>>
+  }
+  DatasetController ..> parserSelector
+
+  %% ---------- STRATEGY: analysis ----------
+  class AnalysisEngine {
+    <<context>>
+    +strategyKeys
+    +run(context) results
+  }
+  class AnalysisStrategy {
+    <<strategy, abstract>>
+    +key
+    +analyze(context)
+  }
+  AnalysisEngine o-- "7" AnalysisStrategy
+  AnalysisStrategy <|-- StatisticsStrategy
+  AnalysisStrategy <|-- MissingValuesStrategy
+  AnalysisStrategy <|-- DuplicateRowsStrategy
+  AnalysisStrategy <|-- OutlierIqrStrategy
+  AnalysisStrategy <|-- CorrelationStrategy
+  AnalysisStrategy <|-- TrendStrategy
+  AnalysisStrategy <|-- CategoryPatternStrategy
+
+  %% ---------- STRATEGY: charts ----------
+  class ChartBuilder {
+    <<context>>
+    +types
+    +build(request, context) chart
+  }
+  class ChartStrategy {
+    <<strategy, abstract>>
+    +type
+    +build(context, request)
+  }
+  ChartBuilder o-- "5" ChartStrategy
+  ChartStrategy <|-- BarChartStrategy
+  ChartStrategy <|-- LineChartStrategy
+  ChartStrategy <|-- PieChartStrategy
+  ChartStrategy <|-- HistogramChartStrategy
+  ChartStrategy <|-- ScatterChartStrategy
+
+  %% ---------- DECORATOR (reports/) ----------
+  class ReportComponent {
+    <<component, abstract>>
+    +sections
+    +render(context)
+  }
+  class BaseReport {
+    <<concrete component>>
+    +render(context) title block
+  }
+  class SectionDecorator {
+    <<decorator, abstract>>
+    -component : ReportComponent
+    +key
+    +render(context)
+    #renderSection(context)
+  }
+  ReportComponent <|-- BaseReport
+  ReportComponent <|-- SectionDecorator
+  SectionDecorator o-- ReportComponent : wraps
+  SectionDecorator <|-- OverviewSectionDecorator
+  SectionDecorator <|-- StatisticsSectionDecorator
+  SectionDecorator <|-- QualitySectionDecorator
+  SectionDecorator <|-- PatternsSectionDecorator
+  SectionDecorator <|-- OutliersSectionDecorator
+  SectionDecorator <|-- ChartsSectionDecorator
+  SectionDecorator <|-- AiSummarySectionDecorator
+  class composeReport {
+    <<module, client of the decorator>>
+    +composeReport(sectionKeys) ReportComponent
+  }
+  composeReport ..> BaseReport
+  composeReport ..> SectionDecorator

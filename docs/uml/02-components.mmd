@@ -1,0 +1,84 @@
+%% DataLens component diagram: what really exists in client/src and server/src.
+flowchart TB
+  subgraph browser["Client (React + Vite + Tailwind, JavaScript)"]
+    direction TB
+    pages["pages/<br/>Landing, Dashboard, Upload, Datasets, DatasetPreview,<br/>Analysis, DataExplorer, AIAssistant, Reports, ReportDetail"]
+    features["features/<br/>upload, datasets, analysis, charts, explorer,<br/>assistant, reports, activity"]
+    api["services/api.js (Axios, one error envelope)"]
+    pages --> features --> api
+  end
+
+  subgraph server["Server (Node.js + Express 5)"]
+    direction TB
+    mw["Middleware<br/>helmet, cors (client origin only), express.json 1 MB,<br/>uploadMiddleware (Multer), errorHandler, notFoundHandler"]
+    routes["routes/<br/>datasetRoutes, analysisRoutes, chartRoutes, chatRoutes,<br/>reportRoutes, activityRoutes, health, config"]
+    ctrl["controllers/ (modules named after the UML control classes)<br/>datasetController, analysisController, chartController,<br/>chatController, conversationController, reportController, activityController"]
+    mw --> routes --> ctrl
+
+    subgraph svc["services/ (factory functions with injected models, easy to test)"]
+      direction TB
+      dsvc["datasetService"]
+      asvc["analysisService"]
+      csvc["chartService"]
+      chat["chatService + conversationService"]
+      rsvc["reportService"]
+      act["activityService"]
+      clean["datasetCleanups<br/>(conversations, reports, analyses)"]
+    end
+    ctrl --> dsvc & asvc & csvc & chat & rsvc & act
+
+    subgraph fm["FACTORY METHOD: parsing/"]
+      pc["ParserCreator<br/>CsvParserCreator, XlsxParserCreator"]
+      pr["Parser<br/>CsvParser (PapaParse), XlsxParser (SheetJS)"]
+      pc -- creates --> pr
+    end
+    subgraph st["STRATEGY: analysis/ and charts/"]
+      eng["AnalysisEngine + 7 AnalysisStrategy classes"]
+      cb["ChartBuilder + 5 ChartStrategy classes"]
+    end
+    subgraph dc["DECORATOR: reports/"]
+      comp["composeReport: BaseReport wrapped by SectionDecorators"]
+      pdf["generatePdf + PdfWriter + chartPainter (jsPDF)"]
+      comp --> pdf
+    end
+    subgraph ai["ai/"]
+      aiq["answerQuestion, contextBuilder, promptBuilder,<br/>answerParser, tools (aggregate, count_rows)"]
+      gc["geminiClient (only file that uses @google/genai)"]
+      aiq --> gc
+    end
+
+    dsvc --> pc
+    dsvc --> clean
+    clean --> chat & rsvc & asvc
+    asvc --> eng
+    asvc --> pc
+    csvc --> cb
+    rsvc --> comp
+    rsvc --> cb
+    rsvc --> aiq
+    chat --> aiq
+    aiq --> eng
+    aiq --> cb
+
+    subgraph models["models/ (Mongoose)"]
+      m1["Dataset"]
+      m2["AnalysisResult"]
+      m3["Conversation, ChatMessage"]
+      m4["Report"]
+    end
+    subgraph storage["services/storage/"]
+      fs1["fileStorage: server/uploads/&lt;id&gt;.csv|xlsx"]
+      fs2["reportStorage: server/reports/&lt;id&gt;.pdf"]
+    end
+    dsvc --> m1 & fs1
+    asvc --> m2
+    chat --> m3
+    rsvc --> m4 & fs2
+    act --> m1 & m2 & m4
+  end
+
+  api -- "HTTP JSON {success,data|error}" --> mw
+  db[("MongoDB Atlas")]
+  gem[/"Gemini API"/]
+  models --> db
+  gc --> gem

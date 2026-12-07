@@ -1,0 +1,34 @@
+%% DELETE /api/datasets/:id  (decisions D39, D42, D82, D92). Order: stored file, related records, dataset record.
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant C as Client (ConfirmDialog, useDeleteFlow)
+  participant DC as datasetController
+  participant DS as datasetService.deleteDataset
+  participant FS as fileStorage
+  participant CL as relatedCleanups<br/>(buildDatasetCleanups)
+  participant CV as conversationService.deleteForDataset
+  participant RS as reportService.deleteForDataset
+  participant RF as reportStorage
+  participant AS as analysisService.deleteForDataset
+  participant DB as MongoDB
+
+  U->>C: click Delete, confirm in dialog
+  C->>DC: DELETE /api/datasets/:id
+  DC->>DS: deleteDataset(id)
+  DS->>DS: requireValidId (400), assertConnected (503)
+  DS->>DB: find Dataset (404 if unknown)
+  DS->>FS: deleteOriginalFile(name rebuilt from record _id + fileType)
+  Note over DS,FS: a file that is already missing counts as deleted, any other failure stops here and keeps the record (retry works)
+  DS->>CL: for each cleanup(datasetId)
+  CL->>CV: delete ChatMessage and Conversation documents
+  CV->>DB: deleteMany
+  CL->>RS: delete reports of the dataset
+  RS->>RF: delete each PDF (<reportId>.pdf), then
+  RS->>DB: deleteMany Report records
+  CL->>AS: delete saved analyses
+  AS->>DB: deleteMany AnalysisResult
+  Note over CL,DB: every cleanup is repeatable, a failure keeps the Dataset record
+  DS->>DB: deleteOne Dataset
+  DS-->>C: 200 {datasetId, deleted: true}
+  C->>C: clear active dataset, refresh lists (activity events disappear with the records)

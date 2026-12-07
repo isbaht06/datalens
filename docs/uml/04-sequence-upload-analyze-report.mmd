@@ -1,0 +1,62 @@
+%% Upload -> persistence -> analysis -> report generation (names from the real code).
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant C as Client (UploadPage, features/*)
+  participant MW as Express middleware<br/>(helmet, cors, Multer)
+  participant DC as datasetController
+  participant PS as getParserCreator -> ParserCreator<br/>(Factory Method)
+  participant DS as datasetService
+  participant FS as fileStorage
+  participant DB as MongoDB (Dataset, AnalysisResult, Report)
+  participant AS as analysisService
+  participant AE as AnalysisEngine<br/>(Strategy x7)
+  participant RS as reportService
+  participant CR as composeReport + generatePdf<br/>(Decorator)
+  participant RF as reportStorage
+
+  U->>C: choose .csv / .xlsx
+  C->>MW: POST /api/datasets/upload (multipart, optional sheet)
+  MW->>MW: extension check, size limit (413), one file
+  MW->>DC: req.file
+  DC->>PS: getParserCreator(extension)
+  PS-->>DC: CsvParserCreator or XlsxParserCreator
+  DC->>PS: parseFile({buffer, sheet}, limits)
+  PS->>PS: createParser(), verifyContent, parse, row/column limits
+  alt invalid file
+    PS-->>C: 4xx error (UNSUPPORTED_FILE_TYPE, EMPTY_FILE, INVALID_CONTENT, ...)
+  else valid
+    DC->>DS: createDataset({originalName, buffer, parsed, limits})
+    DS->>DS: assertConnected()
+    DS->>FS: saveOriginalFile(<id>.csv|xlsx) flag wx
+    DS->>DB: save Dataset (types inferred from all rows)
+    alt save fails
+      DS->>FS: deleteOriginalFile (no orphan)
+    end
+    DS-->>C: 201 datasetId, columns, preview rows
+  end
+
+  U->>C: Analyze dataset
+  C->>AS: POST /api/datasets/:id/analyze
+  AS->>DB: status = analyzing
+  AS->>FS: re-parse stored original (parseStoredDataset)
+  AS->>AE: run({columns, rows})
+  AE-->>AS: statistics, missing, duplicates, outliers, correlations, trends, patterns
+  AS->>DB: create AnalysisResult (version n+1), status = analyzed
+  AS-->>C: 201 analysis
+
+  U->>C: Generate report (sections, optional charts)
+  C->>RS: POST /api/datasets/:id/reports
+  RS->>RS: parseReportBody (400 on bad input)
+  RS->>DB: load Dataset and newest AnalysisResult (404 / ANALYSIS_OUTDATED)
+  opt charts or AI summary selected
+    RS->>FS: re-parse stored original, build ChartBuilder charts (Strategy)
+  end
+  RS->>DB: save Report status = generating
+  RS->>CR: generatePdf(sections, analysis, charts)
+  CR-->>RS: PDF buffer, pageCount
+  RS->>RF: saveReportFile(<id>.pdf)
+  RS->>DB: Report status = generated
+  RS-->>C: 201 report metadata
+  C->>RS: GET /api/reports/:id/download
+  RS-->>C: application/pdf (attachment)

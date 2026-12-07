@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { Parser } from "./Parser.js";
 import { isBlankRow } from "./rowUtils.js";
 import { uploadError } from "../../utils/uploadErrors.js";
+import { checkZipSize } from "./zipGuard.js";
 
 // CONCRETE PRODUCT in the Factory Method pattern: reads Excel (.xlsx) workbooks with SheetJS.
 // It follows the Parser contract (see Parser.js): it reads only a bounded number of rows and
@@ -135,6 +136,9 @@ export class XlsxParser extends Parser {
     if (!startsWith(buffer, ZIP_SIGNATURE)) {
       throw xlsxError("The content is not an Excel (.xlsx) workbook.");
     }
+    // Day 13: stop a ZIP bomb before SheetJS inflates anything (reads the ZIP directory only).
+    const size = checkZipSize(buffer);
+    if (!size.ok) throw xlsxError(size.reason);
   }
 
   parse(buffer, { sheet, maxRecords, scanLimit }) {
