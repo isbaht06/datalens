@@ -127,7 +127,7 @@ function pageMetadata(parsed, { page, limit }) {
 
 The response fields and order of filtering and pagination are preserved. This change still requires execution of the existing dataset-row regression tests in the fully installed development environment.
 
-**Verification:** JavaScript syntax check passed; `tests/datasetRows.test.js` could not run here because the `xlsx` dependency was unavailable.  
+**Verification:** JavaScript syntax check passed. The dataset-row regression test could not execute because the pinned `xlsx` dependency was unavailable in this environment.  
 **Commit:** `refactor(phase-c): extract dataset row pagination paths`
 
 ## 5. Before-and-after metrics
@@ -152,8 +152,10 @@ The following checks were executed on the Phase C snapshot:
 | `node --check` for each of the three modified production modules | Passed |
 | `node --test tests/explorerQuery.test.js tests/phaseCRefactoring.test.js` | **21 passed, 0 failed** |
 | `node --test tests/aiTools.test.js tests/datasetRows.test.js` | **Not completed** — the `xlsx` package was unavailable in this environment |
-| Complete backend and frontend test suites | **Not verified here** — project dependencies were not fully installed |
-| ESLint / SonarQube | Not run in this environment |
+| Frontend unit tests (`node --test tests/*.test.js`) | **146 passed, 0 failed** |
+| Complete backend test suite | **Not verified here** — project dependencies were not fully installed |
+| Backend dependency installation (`npm ci --offline --ignore-scripts`) | **Blocked:** pinned SheetJS `xlsx` archive was not available in the npm cache |
+| ESLint / SonarQube / frontend build | Not run in this environment |
 
 The earlier Phase B coverage and test totals are historical evidence and are **not** presented as Phase C regression results. To complete verification on the development PC, install the dependencies and run:
 
@@ -172,15 +174,16 @@ Any failures must be investigated before submitting Phase C as fully verified. A
 
 ## 7. Refactoring commits
 
-The supplied ZIP contained source files but **did not include the original `.git` directory**. A new local repository was initialized for this Phase C snapshot. The separate commits below exist in that new history, but they are **not descendants of the existing GitHub submission branch**.
+The repository archive included the original `.git` directory. I created the `phase-c-refactoring` branch from `se321-final-submission` at commit `d2b4d2e`, preserving the existing Phase B history. The following commits are descendants of that commit:
 
-1. `refactor(phase-c): extract explorer between-filter normalization`
-2. `refactor(phase-c): separate grouped and scalar aggregation paths`
-3. `refactor(phase-c): extract dataset row pagination paths`
-4. `test(phase-c): verify explorer bounds and aggregation behavior`
+1. `e3f04dc` — `refactor(phase-c): extract explorer between-filter normalization`
+2. `da681b0` — `refactor(phase-c): separate grouped and scalar aggregation paths`
+3. `474eca4` — `refactor(phase-c): extract dataset row pagination paths`
+4. `f90eacb` — `test(phase-c): verify explorer bounds and aggregation behavior`
+5. `f35996e` — `docs(phase-c): document three smells and measured improvements`
 
-To preserve the original GitHub history, the changes should be applied or cherry-picked into a new branch created from `se321-final-submission` on the development PC, and all tests rerun there.
+The branch is local to the delivered archive; these commits have not been pushed to GitHub. The Phase C report update following verification is recorded in a subsequent documentation commit.
 
 ## 8. Conclusion
 
-I refactored three code smells using method extraction and removal of duplicated response fields. The affected entry methods are shorter, and their validation, calculation, and pagination responsibilities are easier to follow. The available focused tests passed. Full regression verification remains necessary in the normal development environment before the phase can be considered fully complete.
+I refactored three code smells using method extraction and removal of duplicated response fields. The affected entry methods are shorter, and their validation, calculation, and pagination responsibilities are easier to follow. The focused backend tests and the full frontend unit-test suite passed. Full backend regression verification remains necessary in the normal development environment before the phase can be considered fully complete.
