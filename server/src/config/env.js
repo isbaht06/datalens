@@ -28,9 +28,22 @@ function readPositiveNumber(name, fallback) {
   return value;
 }
 
+/** Reads a positive integer, with an optional maximum value. */
+function readPositiveInteger(name, fallback, max = Infinity) {
+  const value = readPositiveNumber(name, fallback);
+
+  if (!Number.isSafeInteger(value) || value > max) {
+    throw new Error(
+      `Invalid environment variable ${name}: "${process.env[name]}" must be a positive integer${Number.isFinite(max) ? ` between 1 and ${max}` : ""}.`,
+    );
+  }
+
+  return value;
+}
+
 export const config = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
-  port: readPositiveNumber("PORT", 5000),
+  port: readPositiveInteger("PORT", 5000, 65535),
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   mongodbUri: process.env.MONGODB_URI || "", // used from Day 4
   geminiApiKey: process.env.GEMINI_API_KEY || "", // server-only secret, used from Day 9
@@ -42,8 +55,8 @@ export const config = Object.freeze({
   aiMaxContextChars: readPositiveNumber("AI_MAX_CONTEXT_CHARS", 24000),
   maxUploadMb: readPositiveNumber("MAX_UPLOAD_MB", 5),
   // Dataset size limits keep parsing within memory for small and medium datasets.
-  maxRows: readPositiveNumber("MAX_ROWS", 100000),
-  maxColumns: readPositiveNumber("MAX_COLUMNS", 200),
+  maxRows: readPositiveInteger("MAX_ROWS", 100000),
+  maxColumns: readPositiveInteger("MAX_COLUMNS", 200),
   // Where original uploaded files are kept (gitignored). A relative UPLOAD_DIR is resolved
   // from server/; an absolute one is used as written. Default: server/uploads.
   uploadDir: path.resolve(serverRoot, process.env.UPLOAD_DIR || "uploads"),
