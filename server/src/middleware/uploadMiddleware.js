@@ -12,6 +12,8 @@ const upload = multer({
     files: 1,
     fields: 5, // the optional "sheet" field, with room to spare
   },
+  defParamCharset: "utf8",
+
   // Rejects other file types BEFORE the file is read. The extension is only a first check:
   // the parser still verifies the real content (it never trusts the name or MIME type).
   fileFilter(req, file, callback) {

@@ -78,6 +78,14 @@ describe("parser selector (Factory Method entry point)", () => {
   });
 });
 
+test("keeps a non-ASCII file name exactly as the browser sent it", async () => {
+  const name = "données-ڈیٹا.csv";
+  const res = await sendFile(Buffer.from(CSV), name);
+
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.data.fileName, name);
+});
+
 describe("POST /api/datasets/upload: valid files", () => {
   test("accepts a CSV file and returns dimensions, columns and a preview", async () => {
     const res = await sendFile(Buffer.from(CSV), "sales.csv");
