@@ -38,6 +38,56 @@ export const AGGREGATE_DECLARATION = {
   },
 };
 
+// Uses the same chart strategy as the Visualizations tab for grouped aggregates.
+function aggregateByGroup(args, { columns, rows }, { chartBuilder }, aggregation, measure) {
+  const group = findColumnByName(columns, args.groupBy, "groupBy column");
+  const chart = chartBuilder.build(
+    {
+      type: "bar",
+      x: group.index,
+      y: measure ? measure.index : null,
+      aggregation: measure ? aggregation : null,
+      bins: null,
+      granularity: null,
+      limit: args.top ?? null,
+    },
+    { columns, rows },
+  );
+  return {
+    aggregation: chart.aggregation,
+    measure: measure?.name ?? null,
+    groupBy: group.name,
+    groups: chart.data,
+    groupCount: chart.meta.groupCount,
+    omittedGroups: chart.meta.omittedGroups,
+    usedRecords: chart.meta.usedRecords,
+    skippedMissing: chart.meta.skippedMissing,
+  };
+}
+
+// Calculates the scalar result without constructing a chart.
+function aggregateOverall(rows, aggregation, measure) {
+  if (!measure) {
+    return { aggregation: "count", measure: null, groupBy: null, value: rows.length, usedRecords: rows.length, skippedMissing: 0 };
+  }
+  const numbers = [];
+  for (const row of rows) {
+    const value = readNumber(row[measure.index]);
+    if (value !== null) numbers.push(value);
+  }
+  if (numbers.length === 0) throw new ToolInputError(`"${measure.name}" has no valid numbers to calculate.`);
+  const value = aggregate(numbers, aggregation);
+  if (value === null) throw new ToolInputError(`The ${aggregation} of "${measure.name}" is too large to calculate.`);
+  return {
+    aggregation,
+    measure: measure.name,
+    groupBy: null,
+    value,
+    usedRecords: numbers.length,
+    skippedMissing: rows.length - numbers.length,
+  };
+}
+
 /**
  * @param {object} args  arguments from Gemini
  * @param {{columns: object[], rows: Array[]}} dataset
@@ -73,49 +123,7 @@ export function runAggregate(args, { columns, rows }, { chartBuilder }) {
   }
 
   if (hasGroup) {
-    const group = findColumnByName(columns, args.groupBy, "groupBy column");
-    // The same strategy (and the same rules and error messages) as the bar chart.
-    const chart = chartBuilder.build(
-      {
-        type: "bar",
-        x: group.index,
-        y: measure ? measure.index : null,
-        aggregation: measure ? aggregation : null,
-        bins: null,
-        granularity: null,
-        limit: args.top ?? null,
-      },
-      { columns, rows },
-    );
-    return {
-      aggregation: chart.aggregation,
-      measure: measure?.name ?? null,
-      groupBy: group.name,
-      groups: chart.data, // [{ label, value, count }], highest value first
-      groupCount: chart.meta.groupCount,
-      omittedGroups: chart.meta.omittedGroups,
-      usedRecords: chart.meta.usedRecords,
-      skippedMissing: chart.meta.skippedMissing,
-    };
+    return aggregateByGroup(args, { columns, rows }, { chartBuilder }, aggregation, measure);
   }
-
-  if (!measure) {
-    return { aggregation: "count", measure: null, groupBy: null, value: rows.length, usedRecords: rows.length, skippedMissing: 0 };
-  }
-  const numbers = [];
-  for (const row of rows) {
-    const value = readNumber(row[measure.index]);
-    if (value !== null) numbers.push(value);
-  }
-  if (numbers.length === 0) throw new ToolInputError(`"${measure.name}" has no valid numbers to calculate.`);
-  const value = aggregate(numbers, aggregation);
-  if (value === null) throw new ToolInputError(`The ${aggregation} of "${measure.name}" is too large to calculate.`);
-  return {
-    aggregation,
-    measure: measure.name,
-    groupBy: null,
-    value,
-    usedRecords: numbers.length,
-    skippedMissing: rows.length - numbers.length,
-  };
+  return aggregateOverall(rows, aggregation, measure);
 }
