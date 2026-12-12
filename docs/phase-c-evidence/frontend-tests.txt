@@ -1,0 +1,246 @@
+
+> client@0.0.0 test
+> node --test
+
+▶ active dataset storage
+  ✔ returns null when nothing is stored (0.7594ms)
+  ✔ remembers the id that was set (0.2034ms)
+  ✔ ignores empty and non-string ids (0.9399ms)
+  ✔ clear removes the stored id (0.2334ms)
+  ✔ clear with an id only removes it when that dataset is the active one (0.1986ms)
+  ✔ blocked storage never throws (0.375ms)
+✔ active dataset storage (3.8904ms)
+▶ analysis formatting
+  ✔ formatNumber rounds for display and never shows NaN (1.1909ms)
+  ✔ formatPercent and formatDays (0.5637ms)
+  ✔ groupColumns keeps file order and filters by details.kind (1.6828ms)
+  ✔ missingTotals (quality_issues: 5 missing of 40 cells) (0.2746ms)
+✔ analysis formatting (4.9816ms)
+▶ chart formatting
+  ✔ axis numbers: compact from 1,000, precise below, nothing for non-numbers (3.6925ms)
+  ✔ niceAxis: zero-based, round bounds, whole ticks for counts (1.4404ms)
+  ✔ long labels are shortened, short ones untouched (0.1337ms)
+  ✔ histogram bins are labelled with their real edges (0.3097ms)
+  ✔ file names are safe and readable (0.224ms)
+  ✔ pie legend lists every slice with value and percent; Other is grey (0.6131ms)
+  ✔ other charts have one legend entry per series; a scatter legend shows r (0.2408ms)
+  ✔ subtitle and facts describe the real row use and the notes from the server (0.6623ms)
+✔ chart formatting (8.6392ms)
+▶ which columns a chart can use
+  ✔ identifiers and all-missing columns are never offered (1.7701ms)
+  ✔ each chart type accepts only the column types the server accepts (0.4725ms)
+  ✔ unsupported types explain why (text-only data, no date, one numeric column) (0.4472ms)
+  ✔ aggregations depend on whether a Y column is chosen (0.2743ms)
+✔ which columns a chart can use (4.3427ms)
+▶ selections
+  ✔ every supported type has a valid default selection (0.7836ms)
+  ✔ scatter starts with two different numeric columns (0.2211ms)
+  ✔ changing the type keeps columns that are still valid and repairs the rest (0.3947ms)
+  ✔ switching to scatter with a kept X never leaves X and Y equal (found in the browser test) (0.3722ms)
+  ✔ choosing a Y column or removing it repairs the aggregation (0.2659ms)
+  ✔ scatter keeps X and Y different when X changes (0.3332ms)
+✔ selections (3.058ms)
+▶ validateSelection
+  ✔ reports problems as sentences (0.432ms)
+✔ validateSelection (0.555ms)
+▶ request parameters
+  ✔ only parameters that apply to the chart type are sent (1.8959ms)
+  ✔ the request key is the same for the same request and different otherwise (0.3679ms)
+✔ request parameters (2.424ms)
+▶ assistant states
+  ✔ starts loading; the history list arrives; no conversations = empty history + welcome (1.9307ms)
+  ✔ a failed first load is an error state (0.2152ms)
+  ✔ sending: thinking shows the question, the answer adds both saved messages and updates the list (0.5902ms)
+  ✔ a failed question leaves no message behind and keeps the question for 'Try again' (0.2105ms)
+  ✔ a new attempt clears the previous error (0.2065ms)
+  ✔ an answer that arrives after the user switched conversation is ignored (0.2202ms)
+  ✔ opening a saved conversation: loading, then its messages; a slow older answer is ignored (0.1834ms)
+  ✔ a conversation that cannot be opened shows its error (0.1606ms)
+  ✔ New conversation empties the thread but keeps the saved history (0.3037ms)
+  ✔ deleting the open conversation returns to the welcome state; deleting another keeps the thread (0.4025ms)
+  ✔ upsertConversation moves an existing conversation to the top without duplicating it (0.2264ms)
+✔ assistant states (6.1762ms)
+▶ composer rules
+  ✔ canSend: needs text, within the limit, and nothing pending (1.3434ms)
+  ✔ Enter sends, Shift+Enter does not, Enter while composing does not (0.3563ms)
+✔ composer rules (1.9348ms)
+▶ describeChatError
+  ✔ covers configuration, rate limit, timeout and network failures (0.2506ms)
+  ✔ ANALYSIS_REQUIRED guides to the analysis; full or missing conversations offer a new one (0.0997ms)
+  ✔ unknown or missing errors fall back to a retry (0.0862ms)
+✔ describeChatError (0.5803ms)
+▶ formatCalculation
+  ✔ overall aggregate (20.4427ms)
+  ✔ skipped missing values are mentioned (0.4429ms)
+  ✔ grouped aggregate lists the groups and counts the hidden ones (0.8289ms)
+  ✔ count_rows, errors and truncated results (0.4529ms)
+✔ formatCalculation (22.3894ms)
+▶ formatMessageTime
+  ✔ formats a valid time and returns nothing for an invalid one (6.8547ms)
+✔ formatMessageTime (6.9708ms)
+▶ getTypeInfo
+  ✔ every server type has a label, a description and a colour dot (1.8419ms)
+  ✔ the identifier description says it is excluded from numeric statistics (0.224ms)
+  ✔ null, undefined and unrecognised values are Unknown, including object prototype names (1.108ms)
+✔ getTypeInfo (4.3721ms)
+▶ countByType
+  ✔ counts columns per type in a fixed order (0.5191ms)
+  ✔ missing types count as Unknown and no columns gives an empty list (0.2207ms)
+✔ countByType (1.0667ms)
+▶ analysisPath
+  ✔ uses the real dataset id (1.7937ms)
+  ✔ encodes unsafe characters (0.186ms)
+✔ analysisPath (3.039ms)
+▶ shortDatasetId
+  ✔ is the last 6 characters (0.24ms)
+  ✔ short or missing input is returned safely (0.1859ms)
+✔ shortDatasetId (0.6258ms)
+▶ formatUploadDateTime
+  ✔ shows seconds, so uploads one second apart look different (22.2195ms)
+  ✔ invalid or missing dates give Unknown (0.2382ms)
+✔ formatUploadDateTime (22.7845ms)
+▶ repeatedNameKeys
+  ✔ flags only names (with worksheet) that appear more than once (0.5542ms)
+  ✔ an empty list has no repeats (0.1535ms)
+✔ repeatedNameKeys (0.9851ms)
+▶ isMissingCell
+  ✔ null, undefined, empty and whitespace-only text are missing (0.9034ms)
+  ✔ zero, false and ordinary text are not missing (0.2235ms)
+✔ isMissingCell (2.4297ms)
+▶ looksLikeNumericHeaders
+  ✔ true when every filled column name is a whole number of up to 4 digits (0.3716ms)
+  ✔ false for text, mixed, long numbers, decimals, negatives, blanks and no columns (0.2335ms)
+✔ looksLikeNumericHeaders (0.7914ms)
+▶ columnNote
+  ✔ is empty for a column that was not renamed (0.2225ms)
+  ✔ explains blank and duplicate headers with the original text (0.1345ms)
+✔ columnNote (0.5204ms)
+▶ formatUploadDate and isDatasetGoneError
+  ✔ formats a valid ISO date and returns Unknown for missing or invalid input (22.4176ms)
+  ✔ only DATASET_NOT_FOUND and INVALID_DATASET_ID mean the dataset is gone (0.2122ms)
+✔ formatUploadDate and isDatasetGoneError (22.86ms)
+▶ datasetLabel
+  ✔ a CSV dataset shows only its file name (0.3115ms)
+  ✔ an Excel dataset adds the selected worksheet (0.1947ms)
+  ✔ a blank or missing worksheet is not shown (0.1627ms)
+  ✔ a missing name falls back to a generic label and a long name is kept whole (0.1577ms)
+✔ datasetLabel (1.2356ms)
+▶ buildRowsParams
+  ✔ the default query sends only paging (1.8306ms)
+  ✔ sends search, sort, filters and hasMissing only when set (0.3216ms)
+  ✔ searchColumn is not sent without a search; a blank search is no search (0.1886ms)
+  ✔ sorting alone is active but does not narrow (0.1859ms)
+✔ buildRowsParams (3.7138ms)
+▶ nextSort
+  ✔ cycles ascending, descending, original order; a new column starts ascending (0.2203ms)
+✔ nextSort (0.3617ms)
+▶ filter operators and drafts
+  ✔ operators follow the column type, like the server (0.3805ms)
+  ✔ numeric drafts: one bound is enough; text, reversed and empty are rejected (0.8058ms)
+  ✔ date drafts need ISO dates in order (0.3336ms)
+  ✔ text and boolean drafts (0.2873ms)
+  ✔ an operator that does not suit the type is rejected; missing/present need no value (0.1974ms)
+✔ filter operators and drafts (2.3219ms)
+▶ filter list rules
+  ✔ one filter per column: adding replaces; removing drops (0.3931ms)
+  ✔ at most ten filters; an existing column can still be edited at the limit (1.0606ms)
+  ✔ describeFilter reads like a sentence (0.3554ms)
+✔ filter list rules (1.9821ms)
+▶ cell display
+  ✔ blank cells show a dash; placeholders show the stored text; values are untouched (0.2859ms)
+  ✔ truncate shortens only long text (0.3021ms)
+✔ cell display (0.7014ms)
+▶ PNG export layout
+  ✔ wrapText keeps words whole and respects the width (1.8048ms)
+  ✔ layoutLegend places entries in rows and wraps when a row is full (0.3642ms)
+  ✔ an entry wider than the row still gets its own row (0.9144ms)
+  ✔ exportSize adds header, legend and padding around the chart (0.2321ms)
+✔ PNG export layout (4.5891ms)
+▶ activityLink
+  ✔ a report event opens the report, an analysis event the Analysis page, an upload the preview (0.8771ms)
+  ✔ a report event without a report id falls back to the dataset (0.2216ms)
+  ✔ ids are URL-encoded (0.1286ms)
+✔ activityLink (3.6961ms)
+▶ activityLabel
+  ✔ names the three event types and tolerates an unknown one (0.1692ms)
+✔ activityLabel (0.3163ms)
+▶ delete rules
+  ✔ an already-deleted answer counts as success; other errors do not (0.242ms)
+  ✔ the failure text keeps the server message and says that a retry is safe (0.3608ms)
+✔ delete rules (0.776ms)
+▶ describeRange
+  ✔ first page (15.5356ms)
+  ✔ middle page (0.9944ms)
+  ✔ a partial last page ends at the total (0.17ms)
+  ✔ no items (0.1301ms)
+  ✔ a page past the end says so and keeps the total (0.1214ms)
+  ✔ the noun is configurable and big numbers get thousands separators (0.1556ms)
+✔ describeRange (18.2803ms)
+▶ page buttons and sizes
+  ✔ hasPrevious and hasNext follow the page and the page count (0.1906ms)
+  ✔ page sizes are ascending, include the default and never exceed the server maximum of 200 (0.8768ms)
+✔ page buttons and sizes (1.2804ms)
+▶ correlation matrix
+  ✔ is square and symmetric; the diagonal is marked (1.583ms)
+  ✔ colours: blue for positive, red for negative, darker when stronger (0.4112ms)
+  ✔ sentences name the strength and never claim a cause (0.4512ms)
+✔ correlation matrix (4.4241ms)
+▶ trend text and chart
+  ✔ rising/falling, flat and unclear are described differently and never as a forecast (0.7256ms)
+  ✔ a stored trend becomes a line chart that keeps its gaps (null values) (0.2555ms)
+✔ trend text and chart (1.1166ms)
+▶ other helpers
+  ✔ comparison sentence names highest and lowest groups (0.1794ms)
+  ✔ skip reasons are readable; unknown codes are shown as given (0.1324ms)
+  ✔ bar widths never go negative or above 100 (0.1214ms)
+✔ other helpers (0.611ms)
+▶ sections
+  ✔ the sections match the server's keys and report order (1.3542ms)
+  ✔ a full analysis offers every section; an old one blocks what it cannot supply (0.5138ms)
+  ✔ toggling keeps the report order; keepAvailable drops blocked sections (0.3941ms)
+✔ sections (3.1531ms)
+▶ validateReportForm and buildReportBody
+  ✔ a valid form has no problems (0.4112ms)
+  ✔ explains each problem (0.5756ms)
+  ✔ the request body has the title only when given, and charts only with the Charts section (0.3672ms)
+✔ validateReportForm and buildReportBody (1.6323ms)
+▶ charts in the report
+  ✔ a valid new chart can be added; duplicates and the limit are refused (0.4373ms)
+  ✔ an invalid selection is refused with the Visualization Explorer's reason (0.1051ms)
+  ✔ charts are described with real column names, or column numbers when the names are unknown (0.2293ms)
+✔ charts in the report (0.9647ms)
+▶ wording and formatting
+  ✔ status words never depend on colour alone (0.174ms)
+  ✔ file sizes and dates (17.0205ms)
+  ✔ errors say what to do next (1.0142ms)
+✔ wording and formatting (18.3711ms)
+▶ analysis tabs
+  ✔ five tabs in HUD order: statistics, quality, patterns, outliers, visualizations (1.7264ms)
+  ✔ resolveTab accepts known ids and falls back to statistics (0.1716ms)
+  ✔ a Day 5 analysis (statistics only) has no quality or outlier results (0.1115ms)
+  ✔ quality needs both missing and duplicates (0.083ms)
+  ✔ Day 7 results need all three keys; Day 5 and Day 6 analyses get the re-run notice (0.1049ms)
+  ✔ the explorer's columns come from the saved statistics (old versions included) (0.1905ms)
+✔ analysis tabs (3.338ms)
+▶ quality formatting
+  ✔ skip reasons are readable (0.2347ms)
+  ✔ missing example cells show as (empty) (0.1187ms)
+  ✔ rowPreview shows 6 cells and marks the rest (0.1863ms)
+  ✔ barWidth clamps and keeps small values visible (0.1441ms)
+✔ quality formatting (0.8637ms)
+▶ switchWorksheet
+  ✔ uploads the new worksheet first, then deletes the previous dataset (1.4469ms)
+  ✔ a failed upload rejects and never deletes the previous dataset (1.209ms)
+  ✔ a failed removal still returns the new dataset, with the error (0.2662ms)
+  ✔ DATASET_NOT_FOUND while removing is fine: it is already gone (0.2159ms)
+  ✔ without a previous dataset nothing is deleted (0.1782ms)
+  ✔ a result with the same id as the previous dataset is never deleted (0.1644ms)
+✔ switchWorksheet (4.5386ms)
+ℹ tests 146
+ℹ suites 44
+ℹ pass 146
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 347.6344

@@ -1,0 +1,1260 @@
+▶ buildContext
+  ✔ holds verified values from the saved analysis, rounded for the prompt (57.532ms)
+  ✔ the sample is the first rows only, with long cells shortened (5.5015ms)
+  ✔ never exceeds the limit: sections shrink or are left out, and the notes say so (46.1372ms)
+  ✔ a 200-column dataset still fits and keeps every column name in the schema (80.6926ms)
+  ✔ an analysis without some keys (old versions) lists them as not computed (7.3314ms)
+  ✔ a cell cannot forge the delimiter tags around the context (5.7821ms)
+✔ buildContext (205.7744ms)
+▶ buildUserPrompt and the system instruction
+  ✔ data and question are inside labelled blocks; delimiter tags in the question are removed (0.8828ms)
+  ✔ the rules say data is untrusted and forbid predictions and own arithmetic (0.6995ms)
+✔ buildUserPrompt and the system instruction (1.8789ms)
+▶ parseFinalAnswer
+  ✔ accepts a valid answer and normalizes empty limitations to null (0.8161ms)
+  ✔ clips long text and limits the number of facts (0.4418ms)
+  ✔ rejects malformed model output with AI_BAD_RESPONSE (2.0529ms)
+✔ parseFinalAnswer (3.7086ms)
+▶ AI tool name validation
+  ✔ rejects unregistered JavaScript built-in names (2.9475ms)
+✔ AI tool name validation (5.6191ms)
+▶ aggregate tool
+  ✔ overall values equal the hand-calculated ones (1.9132ms)
+  ✔ grouped sums reuse the bar-chart strategy: highest first, counts included (3.2675ms)
+  ✔ count per group and the top limit (omitted groups are reported) (0.6258ms)
+  ✔ column names are found case-insensitively; missing cells are skipped and counted (0.4035ms)
+  ✔ mistakes come back as messages for Gemini, never as exceptions (1.0374ms)
+  ✔ an identifier column is never a measure (0.3459ms)
+  ✔ results are JSON-safe (0.5532ms)
+✔ aggregate tool (8.8339ms)
+▶ count_rows tool
+  ✔ counts equal the hand-calculated ones and use original row numbers (5.2245ms)
+  ✔ filters combine with AND; search and no conditions work; empty fields are ignored (0.9309ms)
+  ✔ missing cells and true/false words (3.1892ms)
+  ✔ an operator that does not suit the column type is a message, not a crash (7.7468ms)
+✔ count_rows tool (17.5666ms)
+▶ Strategy pattern: AnalysisStrategy (abstract)
+  ✔ cannot be created directly (2.4281ms)
+  ✔ a subclass that forgets key or analyze gets a clear error (0.4725ms)
+  ✔ StatisticsStrategy is a concrete strategy with the key 'statistics' (0.4214ms)
+✔ Strategy pattern: AnalysisStrategy (abstract) (5.4834ms)
+▶ Strategy pattern: AnalysisEngine (context)
+  ✔ runs every strategy and returns results by key (2.9888ms)
+  ✔ rejects an empty list, a non-strategy and duplicate keys (0.5507ms)
+  ✔ the default engine runs the Day 5, Day 6 and Day 7 strategies (0.4809ms)
+✔ Strategy pattern: AnalysisEngine (context) (4.3276ms)
+▶ analysis routes
+  ✔ analyze stores version 1, marks the dataset analyzed, and GET returns the same result (210.0178ms)
+  ✔ one run also returns missing values, duplicates and outliers (quality_issues.csv) (78.1751ms)
+  ✔ outlier_scores.csv through the API: Score outlier 140 at row 11 (37.7315ms)
+  ✔ a saved Day 5 analysis (statistics only) is still returned unchanged (33.7882ms)
+  ✔ re-analysis adds version 2 and GET returns the newest (67.9488ms)
+  ✔ GET before any analysis is ANALYSIS_NOT_FOUND (404) (42.3246ms)
+  ✔ a dataset whose stored file is gone: error, status failed, nothing saved; retry works after restoring (111.1687ms)
+  ✔ a failed re-analysis keeps the previous version available (92.4234ms)
+Unhandled error: Error: disk exploded
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/analysisRoutes.test.js:156:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Test.run (node:internal/test_runner/test:1125:7)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ a failed save of the result marks the dataset failed and returns 500 without details (44.846ms)
+  ✔ bad id is 400, unknown id is 404, for both endpoints (41.2349ms)
+  ✔ database down is 503 and nothing is touched (23.9559ms)
+  ✔ text-only and constant datasets analyze without errors (275.505ms)
+  ✔ a dataset saved before type inference (types null) is analyzed by inferring types from rows (126.301ms)
+✔ analysis routes (1194.9859ms)
+▶ answerQuestion: core (context only)
+  ✔ one call: the final answer is validated and returned with model and analysis version (16.8474ms)
+  ✔ the request carries the rules, the verified numbers and the question in labelled blocks (3.1303ms)
+  ✔ an unsupported question comes back as answerable false with the reason (2.2915ms)
+  ✔ plain text, an empty reply or invalid arguments are AI_BAD_RESPONSE (12.0697ms)
+  ✔ Gemini errors pass through with their stable codes (2.9605ms)
+  ✔ the whole question has one time budget (2.9887ms)
+✔ answerQuestion: core (context only) (43.9978ms)
+▶ answerQuestion: server-side calculations (tools)
+  ✔ Gemini asks for a calculation, the SERVER answers it, then Gemini finishes (4.6194ms)
+  ✔ a mistake in the arguments goes back to Gemini, which can correct it (2.8913ms)
+  ✔ count_rows works through the same loop, and parallel calls are all answered (5.5812ms)
+  ✔ at most 3 calculations; then only final_answer is offered (2.7968ms)
+  ✔ a model that keeps calculating after the limit gets AI_BAD_RESPONSE, not an endless loop (5.1243ms)
+  ✔ final_answer mixed with a calculation is not accepted early (5.32ms)
+✔ answerQuestion: server-side calculations (tools) (27.1217ms)
+▶ chart route: real charts from stored files
+  ✔ CSV: sum of Revenue by Region, with the standard envelope and no internal fields (206.3353ms)
+  ✔ XLSX twin gives the same numbers as the CSV (native numbers and date cells) (438.7801ms)
+  ✔ works without any saved analysis, and with a saved Day 5 analysis (legacy documents) (98.7239ms)
+  ✔ a dataset saved before type inference (type null) is typed from its rows (61.5008ms)
+  ✔ the same request gives the same chart every time (70.2449ms)
+✔ chart route: real charts from stored files (884.6607ms)
+▶ chart route: errors
+  ✔ unsuitable selections are 400 INVALID_CHART_REQUEST with a readable message (145.2827ms)
+  ✔ bad parameters are rejected before any file is read (96.6765ms)
+  ✔ invalid id 400, unknown dataset 404, database down 503, missing stored file 404 (108.4457ms)
+✔ chart route: errors (351.2255ms)
+▶ analysis route: Day 7 keys
+  ✔ analyze stores correlations, trends and patterns next to the Day 5 and Day 6 keys (76.5963ms)
+  ✔ re-running creates version 2 and keeps the previous version's results untouched (48.5919ms)
+  ✔ a dataset with no dates or numbers still analyzes: unsupported states, no errors (60.974ms)
+✔ analysis route: Day 7 keys (186.7881ms)
+▶ parseChartQuery
+  ✔ accepts a full query and turns numbers into integers (3.9097ms)
+  ✔ rejects missing or unknown values with a clear message (1.6398ms)
+✔ parseChartQuery (7.9951ms)
+▶ ChartBuilder (Strategy context)
+  ✔ the default builder has the five chart types; ChartStrategy is abstract (0.7875ms)
+  ✔ validates its strategies and routes by type (0.9152ms)
+✔ ChartBuilder (Strategy context) (2.0562ms)
+▶ bar chart
+  ✔ count by Region: North 4, East 3, South 3 (tie by label), West 2 (2.3918ms)
+  ✔ sum, mean, median, min and max of Revenue by Region (Python values) (2.0998ms)
+  ✔ limit shows the top N and reports what was left out (1.2507ms)
+  ✔ rows with a missing category or measure are skipped and counted, never counted as zero (0.6944ms)
+  ✔ negative values are drawn (axis rules are the client's job) and booleans are valid groups (0.4852ms)
+  ✔ invalid combinations are rejected with a reason (1.2872ms)
+  ✔ an overflowing group sum is dropped and counted, not returned as Infinity (0.7488ms)
+✔ bar chart (9.8534ms)
+▶ pie chart
+  ✔ sum of Revenue by Region: shares of 33,100 (1.2975ms)
+  ✔ record counts work without a Y column (0.4065ms)
+  ✔ limit folds the smaller groups into one 'Other' slice that keeps the total (0.5921ms)
+  ✔ negative values, a zero total and non-additive aggregations are rejected safely (0.5256ms)
+  ✔ groups with a value of exactly 0 are not drawn but are reported (0.3614ms)
+✔ pie chart (3.576ms)
+▶ line chart
+  ✔ sum of Revenue by month: 6500, 7400, 12000, 7200 (2.2129ms)
+  ✔ record count per month, and an explicit day granularity lists the empty days as gaps (4.6003ms)
+  ✔ trends_demo.csv: the missing March is a null gap (0.5676ms)
+  ✔ a line chart of 'mean' shows the same numbers as the trend analysis (consistency) (2.7359ms)
+  ✔ rejects non-date X, a single period, too many periods and an unusable granularity (17.5354ms)
+✔ line chart (28.1535ms)
+▶ histogram
+  ✔ Revenue: Sturges gives 5 bins of width 720 with counts 3, 3, 3, 2, 1 (1.846ms)
+  ✔ a manual bin count is honoured; the maximum falls in the last bin; counts add up (0.4744ms)
+  ✔ agrees with the statistics: same min, max, mean and median (2.0599ms)
+  ✔ Sturges is kept between 5 and 30 bins (7.6845ms)
+  ✔ rejects a constant column, fewer than 2 values, a Y column and non-numeric X (1.0281ms)
+✔ histogram (14.9ms)
+▶ scatter chart
+  ✔ Units vs Revenue: 12 points and r = 0.6946242048812822, the same as the Correlation tab (2.7302ms)
+  ✔ only complete pairs are plotted, with their real row numbers (0.5312ms)
+  ✔ more than 1,000 points are thinned deterministically; r still uses every pair (11.5612ms)
+  ✔ rejects a missing Y, the same column twice and non-numeric columns (0.574ms)
+✔ scatter chart (16.0976ms)
+▶ every chart
+  ✔ never changes the rows and always returns JSON-safe results (1.428ms)
+  ✔ text-only data still allows category charts and rejects numeric ones with a reason (4.102ms)
+✔ every chart (5.7659ms)
+▶ parseChatBody
+  ✔ trims the message and removes control characters (1.7345ms)
+  ✔ accepts exactly the maximum length and rejects one more (0.6223ms)
+  ✔ rejects a missing body, non-text and blank messages (0.3894ms)
+✔ parseChatBody (6.9929ms)
+▶ chat route
+  ✔ answers from the real dataset: the context holds the analysis and the response keeps the contract (319.6467ms)
+  ✔ a tool question is calculated on the stored file (83.5964ms)
+  ✔ an analysis that lacks some strategies (old version) still works and says what is missing (75.104ms)
+  ✔ validation: bad message 400 before anything else, even with an unknown dataset (59.8062ms)
+  ✔ check order: invalid id, AI not configured, database, unknown dataset, never analyzed (82.8062ms)
+  ✔ Gemini failures map to their codes; no raw error, prompt or dataset text is returned (315.711ms)
+Unhandled error: Error: kaboom api-key-123
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/chatRoutes.test.js:146:40)
+    at Test.runInAsyncScope (node:async_hooks:228:14)
+    at Test.run (node:internal/test_runner/test:1118:25)
+    at Suite.processPendingSubtests (node:internal/test_runner/test:787:18)
+    at Test.postRun (node:internal/test_runner/test:1247:19)
+    at Test.run (node:internal/test_runner/test:1175:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ an unexpected failure is a plain 500 without internals (163.685ms)
+  ✔ nothing is saved: the same question twice creates no records and the key is never in a response (192.5686ms)
+  ✔ GET on the chat path is not defined yet (history arrives on Day 10) (10.6612ms)
+✔ chat route (1312.6439ms)
+▶ buildColumnDetails
+  ✔ the numbers are exactly the Day 5 statistics (no second calculation) (4.899ms)
+  ✔ hand-counted: Age has 3 missing of 10, City has 1 (0.4097ms)
+  ✔ categorical columns list their distinct values for the filter dropdown (0.3403ms)
+  ✔ more than the limit of distinct values gives null (the filter uses contains) (1.1402ms)
+  ✔ values are trimmed and missing placeholders are left out (0.4351ms)
+✔ buildColumnDetails (10.1764ms)
+▶ type inference with the real parsers
+  ✔ CSV: every kind of column gets the expected type and the parsed values stay original text (12.1771ms)
+  ✔ XLSX: native numbers and booleans, text, and date-formatted cells (depends on the Day 3 date rule D24) (93.6329ms)
+✔ type inference with the real parsers (114.7766ms)
+▶ type inference through the upload API
+  ✔ upload saves the types: GET /api/datasets/:id returns them and the record holds them (167.5922ms)
+  ✔ the rows endpoint and the stored file keep the original values (46.1802ms)
+  ✔ a dataset saved without types (type null) still opens and its rows still load (89.221ms)
+✔ type inference through the upload API (303.7938ms)
+▶ buildColumns
+  ✔ keeps normal headers unchanged (3.3332ms)
+  ✔ gives blank headers a working name and keeps the original text (0.4309ms)
+  ✔ renames duplicate headers with a numeric suffix and keeps the original text (0.3613ms)
+  ✔ trims surrounding spaces in the name but keeps the original text unchanged (0.4332ms)
+  ✔ keeps names unique even when a generated name collides with a real header (0.3378ms)
+  ✔ converts non-text header cells (such as numbers from Excel) to text (0.3201ms)
+✔ buildColumns (7.7199ms)
+▶ isHeaderRowUsable
+  ✔ accepts a row of text headers (0.8748ms)
+  ✔ rejects a row of blanks (0.2234ms)
+  ✔ rejects an empty row (0.2565ms)
+  ✔ accepts year-like numeric headers (as text or numbers) (0.5492ms)
+  ✔ accepts month-number headers 1 to 12 (0.3222ms)
+  ✔ accepts numeric labels mixed with blanks or text (0.2251ms)
+  ✔ rejects numeric rows with decimals, negatives, signs or scientific notation (they look like data) (0.7445ms)
+  ✔ rejects numeric rows with long numbers such as IDs (0.8592ms)
+  ✔ rejects numeric rows with repeated values (0.3642ms)
+✔ isHeaderRowUsable (7.3289ms)
+▶ server configuration validation
+  ✔ rejects invalid port numbers (409.535ms)
+  ✔ rejects fractional dataset limits (475.6077ms)
+  ✔ accepts valid integer settings (187.4503ms)
+✔ server configuration validation (1075.0844ms)
+▶ chat persistence
+  ✔ a question without conversationId starts a conversation and returns both saved messages (404.3329ms)
+  ✔ history survives a 'restart': a brand new app over the same stored data still returns it (150.8869ms)
+  ✔ a follow-up in the same conversation sends the earlier messages to Gemini and appends in order (131.4436ms)
+  ✔ an unanswerable question is stored with answerable false (61.0416ms)
+  ✔ a failed Gemini request stores nothing, and the retry creates exactly one exchange (95.0211ms)
+  ✔ other failures (not analyzed, AI not configured, bad message) store nothing (121.274ms)
+  ✔ an unknown conversation id is 404 and a malformed one is 400, both without calling Gemini (69.5483ms)
+  ✔ a full conversation is refused before Gemini is called (98.4144ms)
+  ✔ Day 9 compatibility: without a conversation service nothing is saved and the old shape is kept (52.835ms)
+✔ chat persistence (1193.9663ms)
+▶ conversation endpoints
+  ✔ GET /conversations lists them newest first without messages (81.8067ms)
+  ✔ a dataset without conversations gives an empty list (45.7766ms)
+  ✔ conversations are isolated per dataset (348.0179ms)
+  ✔ validation: bad dataset id, bad conversation id, unknown dataset (195.1666ms)
+  ✔ DELETE removes one conversation and its messages and keeps the other (168.153ms)
+  ✔ no response exposes internal fields (96.0658ms)
+✔ conversation endpoints (936.2932ms)
+▶ dataset deletion cleans up the chat history
+  ✔ deleting a dataset removes its conversations and messages and nobody else's (198.2589ms)
+Unhandled error: Error: boom
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/conversationRoutes.test.js:280:44)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Test.run (node:internal/test_runner/test:1125:7)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ if the cleanup fails the dataset stays and the delete can be retried (152.0967ms)
+✔ dataset deletion cleans up the chat history (350.8233ms)
+▶ conversationService: saving and reading
+  ✔ the first answer creates the conversation with two ordered messages (13.9441ms)
+  ✔ a follow-up joins the same conversation; messages stay in order with timestamps (2.4449ms)
+  ✔ the list is newest activity first and holds only this dataset's conversations (2.4664ms)
+  ✔ an empty history is an empty list, not an error (0.5635ms)
+  ✔ prepareExchange returns the last messages as history, oldest first (1.9406ms)
+✔ conversationService: saving and reading (24.0894ms)
+▶ conversationService: isolation and validation
+  ✔ a conversation cannot be read, extended or deleted through another dataset (3.7499ms)
+  ✔ invalid ids are rejected before the database; unknown dataset and conversation are 404 (1.2971ms)
+  ✔ a database that is down gives DATABASE_UNAVAILABLE before any call (0.6004ms)
+✔ conversationService: isolation and validation (6.0818ms)
+▶ conversationService: limits
+  ✔ a conversation stops at the message limit (CONVERSATION_FULL) before Gemini would be called (1.4582ms)
+  ✔ the atomic reservation refuses a save that would pass the limit (1.2118ms)
+  ✔ a dataset can hold at most 50 conversations (0.8088ms)
+  ✔ two answers saved at the same moment get different positions (1.1342ms)
+✔ conversationService: limits (5.3001ms)
+▶ conversationService: failures leave nothing half saved
+  ✔ if the messages cannot be saved, a new conversation is removed again (1.8744ms)
+  ✔ if the messages cannot be saved, an existing conversation gets its positions back (1.8033ms)
+  ✔ a connection problem while saving becomes DATABASE_UNAVAILABLE (0.814ms)
+✔ conversationService: failures leave nothing half saved (4.8818ms)
+▶ conversationService: deleting
+  ✔ deleteConversation removes the conversation and ALL its messages, and only those (3.4718ms)
+  ✔ a failed delete can be retried (messages are removed first) (1.077ms)
+  ✔ deleteForDataset removes every conversation of one dataset and leaves the others (1.3086ms)
+✔ conversationService: deleting (6.2048ms)
+▶ CsvParser basics
+  ✔ is a Parser and reports the csv file type (2.5736ms)
+  ✔ reads header and data rows as text, with no worksheet information (6.8529ms)
+  ✔ keeps values exactly as written (leading zeros, spaces, signs) (0.8046ms)
+  ✔ removes a UTF-8 byte order mark from the first header (0.6495ms)
+  ✔ detects a semicolon delimiter (0.5289ms)
+  ✔ detects a tab delimiter (0.5558ms)
+  ✔ detects a pipe delimiter (0.5562ms)
+  ✔ detects a 2-column delimiter with or without a final line break (0.7606ms)
+  ✔ detects the delimiter even when blank lines come first or sit between rows (0.6936ms)
+  ✔ a single-column file is not split (0.7102ms)
+  ✔ handles quoted fields with commas, escaped quotes and line breaks (1.0074ms)
+  ✔ handles Windows (CRLF) line endings and a missing final line break (0.6283ms)
+  ✔ falls back to Windows-1252 when the bytes are not valid UTF-8 (0.7656ms)
+  ✔ skips blank lines before the header (0.5791ms)
+  ✔ keeps blank lines between records as blank rows (the creator removes them) (0.4793ms)
+✔ CsvParser basics (21.4444ms)
+▶ CsvParser content checks
+  ✔ accepts ordinary text (0.9021ms)
+  ✔ rejects binary data (NUL bytes) (1.3415ms)
+  ✔ rejects UTF-16 text and tells the user how to fix it (0.4112ms)
+  ✔ recognises ZIP/Excel, PDF and old Office files renamed to .csv (0.5901ms)
+  ✔ a file of only spaces and line breaks is reported as empty (0.311ms)
+  ✔ a quote that is never closed is invalid content (0.6328ms)
+✔ CsvParser content checks (4.7844ms)
+▶ CsvParser limits (parser contract)
+  ✔ stops after more than maxRecords records and reports truncated (20.0008ms)
+  ✔ is not truncated when the file has exactly maxRecords records (0.4792ms)
+  ✔ stops at the scan limit when the file is mostly blank lines (0.4382ms)
+  ✔ bounds the search for the header when the file starts with endless blank lines (0.452ms)
+✔ CsvParser limits (parser contract) (21.7719ms)
+▶ CsvParserCreator (Factory Method)
+  ✔ is a ParserCreator whose factory method returns a CsvParser (3.7947ms)
+  ✔ turns a valid CSV file into a complete dataset (8.0313ms)
+  ✔ reads a semicolon-separated CSV end to end (0.9955ms)
+  ✔ keeps the original header text for blank and duplicate headers (0.7086ms)
+  ✔ accepts numeric year headers (0.7956ms)
+  ✔ rejects a first row that looks like decimal data (no headers) (1.5252ms)
+  ✔ rejects a header row with no data rows (0.6474ms)
+  ✔ rejects a header followed only by blank lines (0.5175ms)
+  ✔ rejects a zero-byte file (0.3215ms)
+  ✔ rejects a file of only spaces and line breaks as empty (0.3473ms)
+  ✔ rejects binary content before parsing (0.5919ms)
+  ✔ pads short rows and rejects rows with extra values (0.9053ms)
+  ✔ rejects more columns than the limit (40.0346ms)
+  ✔ accepts exactly the maximum number of records and rejects one more (1.8022ms)
+  ✔ blank lines between records do not count toward the row limit (0.5968ms)
+  ✔ rejects a file made mostly of blank lines beyond the scan limit (0.833ms)
+✔ CsvParserCreator (Factory Method) (67.2144ms)
+▶ datasetError
+  ✔ every code returns an AppError with the expected HTTP status (2.6662ms)
+  ✔ the code list is exactly the codes the dataset API documents (2.057ms)
+  ✔ DATABASE_UNAVAILABLE keeps the message used since Step 7 (0.3072ms)
+  ✔ INVALID_PAGINATION puts the reason in the message (0.5854ms)
+  ✔ INVALID_PAGINATION has a useful default message when no reason is given (0.366ms)
+  ✔ messages never mention stack traces, file paths or folders (0.6815ms)
+  ✔ an unknown code is a programming error (6.1667ms)
+✔ datasetError (15.9277ms)
+▶ Dataset model: basic fields
+  ✔ a valid dataset passes validation and gets the default status (36.6521ms)
+  ✔ an XLSX dataset keeps its worksheet names (4.3626ms)
+  ✔ renamed columns keep their reason and original name (2.9058ms)
+  ✔ required fields are enforced (3.6609ms)
+  ✔ an unsupported file type is rejected (2.9866ms)
+  ✔ zero rows or columns and a negative size are rejected (9.0774ms)
+  ✔ an unknown status or column reason is rejected (7.5484ms)
+✔ Dataset model: basic fields (70.5158ms)
+▶ Dataset model: storedFileName must match _id and fileType
+  ✔ names that are not <ObjectId>.<ext> are rejected (path traversal guard) (12.2909ms)
+  ✔ a well-formed name that belongs to a different dataset id is rejected (2.5376ms)
+  ✔ the extension must match fileType in both directions (5.1139ms)
+✔ Dataset model: storedFileName must match _id and fileType (20.3539ms)
+▶ Dataset model: column metadata consistency
+  ✔ columns.length must equal columnCount (too few and too many) (5.248ms)
+  ✔ column indexes must be 0, 1, 2, ... in order (12.0216ms)
+  ✔ column working names must be unique (2.8531ms)
+✔ Dataset model: column metadata consistency (20.4953ms)
+▶ dataset routes: controller wiring (stub service)
+  ✔ GET /api/datasets uses the default paging and wraps the service result in the envelope (112.5381ms)
+  ✔ GET /api/datasets passes valid page and limit values, including the maximum (26.0429ms)
+  ✔ GET /api/datasets/:id/rows uses the rows defaults (page 1, limit 50) and passes the id (14.2502ms)
+  ✔ GET /api/datasets/:id/rows passes valid page and limit values, including the maximum (12.4972ms)
+  ✔ GET /api/datasets/:id and DELETE /api/datasets/:id pass the id and wrap the result (21.9671ms)
+  ✔ invalid page or limit is rejected with INVALID_PAGINATION before the service is called (130.6907ms)
+  ✔ errors thrown by the service keep their status and code in the envelope (26.8541ms)
+Unhandled error: Error: ECONNRESET at C:\secret\place\db.js
+    at Object.getDataset (file:///C:/dev/datalens/server/tests/datasetRoutes.test.js:185:15)
+    at Object.getDataset (file:///C:/dev/datalens/server/tests/helpers/fakeDatasetService.js:46:50)
+    at getDataset (file:///C:/dev/datalens/server/src/controllers/datasetController.js:83:43)
+    at Layer.handleRequest (C:\dev\datalens\server\node_modules\router\lib\layer.js:152:17)
+    at next (C:\dev\datalens\server\node_modules\router\lib\route.js:157:13)
+    at Route.dispatch (C:\dev\datalens\server\node_modules\router\lib\route.js:117:3)
+    at handle (C:\dev\datalens\server\node_modules\router\index.js:435:11)
+    at Layer.handleRequest (C:\dev\datalens\server\node_modules\router\lib\layer.js:152:17)
+    at C:\dev\datalens\server\node_modules\router\index.js:295:15
+    at param (C:\dev\datalens\server\node_modules\router\index.js:600:14)
+  ✔ an unexpected error gives a 500 envelope with no stack trace and no internal details (11.797ms)
+  ✔ methods and sub-paths that do not exist return NOT_FOUND and never reach the service (33.8469ms)
+✔ dataset routes: controller wiring (stub service) (401.187ms)
+▶ dataset routes: full flows (real service, fake model, temporary folder)
+  ✔ upload, then list, get and rows all describe the same dataset, and the stored file is unchanged (142.4729ms)
+  ✔ the history is newest first and pages without overlap (98.222ms)
+  ✔ an empty history gives an empty list and zero pages (16.1225ms)
+  ✔ row pages: middle, partial last page, and a page past the end (141.1993ms)
+  ✔ worksheet selection: rows come from the chosen worksheet with native values (282.1856ms)
+  ✔ an unknown id gives DATASET_NOT_FOUND (404) for get, rows and delete (33.7835ms)
+  ✔ an invalid id gives INVALID_DATASET_ID (400) for get, rows and delete without using the database (158.4351ms)
+  ✔ DELETE removes the record and the stored file, and the dataset can no longer be opened (95.0618ms)
+  ✔ deleting one dataset leaves another dataset's record, file and rows untouched (100.6094ms)
+  ✔ when the database is not connected every endpoint answers 503 and nothing is written (62.2568ms)
+  ✔ a missing stored file gives STORED_FILE_MISSING (404) for rows, keeps the metadata, and delete still works (99.0189ms)
+  ✔ a stored file that no longer matches its record gives a friendly 500 with no paths (67.2891ms)
+  ✔ no response exposes storedFileName, limits or server paths (177.8802ms)
+✔ dataset routes: full flows (real service, fake model, temporary folder) (1476.5266ms)
+▶ loadDatasetRows: paging real rows
+  ✔ first page returns the first rows with row numbers and page info (89.6156ms)
+  ✔ a middle page continues the numbering (40.5626ms)
+  ✔ the last page can be partial (17.9651ms)
+  ✔ a page past the end gives an empty list, not an error (19.7971ms)
+  ✔ blank lines are not records: row numbers count real records only (58.3012ms)
+✔ loadDatasetRows: paging real rows (237.3381ms)
+▶ loadDatasetRows: stored worksheet and stored limits
+  ✔ an XLSX dataset is read from the worksheet saved on its record, with native values (90.8842ms)
+  ✔ the limits saved on the record are used, not the current configuration (62.79ms)
+  ✔ two datasets each read their own file (65.7973ms)
+✔ loadDatasetRows: stored worksheet and stored limits (220.513ms)
+▶ loadDatasetRows: damaged or missing files
+  ✔ a missing stored file gives STORED_FILE_MISSING (404) (4.0908ms)
+  ✔ a file with a different row count than the record is STORED_FILE_UNREADABLE (26.8491ms)
+  ✔ a file with a different column count than the record is STORED_FILE_UNREADABLE (22.6316ms)
+  ✔ a stored file that is no longer a valid workbook is STORED_FILE_UNREADABLE (42.2713ms)
+  ✔ technical detail is logged on the server and never put in the error message (9.0566ms)
+✔ loadDatasetRows: damaged or missing files (105.8222ms)
+▶ loadDatasetRows: the original file
+  ✔ reading never changes the stored file (30.9019ms)
+✔ loadDatasetRows: the original file (31.2713ms)
+▶ dataset service (createDataset)
+  ✔ saves the original file unchanged and a Dataset record with matching fields (30.6089ms)
+  ✔ when the database save fails the stored file is removed and a connection error becomes 503 (13.061ms)
+  ✔ a schema validation failure also removes the file and is passed on unchanged (9.8932ms)
+  ✔ when the database is not connected nothing is written and DATABASE_UNAVAILABLE is returned (3.8057ms)
+  ✔ a very long original file name is shortened to the model limit (10.8892ms)
+✔ dataset service (createDataset) (75.6549ms)
+▶ listDatasets
+  ✔ lists newest first, pages through the history and returns summaries only (43.8345ms)
+  ✔ datasets created at the same moment are ordered by id, so pages never overlap (11.8507ms)
+  ✔ an empty history gives an empty list and zero pages (3.9619ms)
+  ✔ a page past the end gives an empty list while the totals stay true (11.262ms)
+  ✔ when the database is not connected it fails fast with 503 and calls nothing (2.5539ms)
+  ✔ a connection error from the database becomes 503 (4.6952ms)
+✔ listDatasets (90.5213ms)
+▶ getDataset
+  ✔ returns the metadata, worksheet names and column profile without internal fields (41.6163ms)
+  ✔ an unknown id gives DATASET_NOT_FOUND (404) (5.5461ms)
+  ✔ an invalid id gives INVALID_DATASET_ID (400) before the database is used (2.4789ms)
+  ✔ when the database is not connected it fails fast with 503 (1.797ms)
+✔ getDataset (52.2632ms)
+▶ getDatasetRows
+  ✔ returns the dataset id and one page of real rows from the stored file (24.8217ms)
+  ✔ an unknown id gives 404 and an invalid id gives 400 (2.5641ms)
+  ✔ a deleted stored file gives STORED_FILE_MISSING (404) (10.7603ms)
+  ✔ a file that no longer matches its record gives STORED_FILE_UNREADABLE and is logged (10.0358ms)
+  ✔ an XLSX dataset is read from the worksheet saved on its record (45.3525ms)
+✔ getDatasetRows (94.7053ms)
+▶ deleteDataset
+  ✔ removes the stored file and the record, and the dataset can no longer be opened (10.0485ms)
+  ✔ an unknown id gives 404 and leaves other datasets alone (8.044ms)
+  ✔ a retry works when the stored file is already missing (7.9209ms)
+  ✔ a failed record delete returns an error, keeps the record, and a retry finishes the job (18.056ms)
+  ✔ a file that cannot be deleted keeps the record and never reaches the database delete (18.0325ms)
+  ✔ deleting one dataset never affects another dataset's file or record (17.0549ms)
+  ✔ a damaged record that names another dataset's file still only deletes its own file (31.8853ms)
+  ✔ when the database is not connected nothing is deleted (14.5649ms)
+  ✔ an invalid id gives 400 without touching the database (1.4593ms)
+✔ deleteDataset (128.8016ms)
+▶ service round trip with the shared fake model
+  ✔ createDataset, then list, get, rows and delete all agree (25.593ms)
+✔ service round trip with the shared fake model (26.0861ms)
+▶ upload validation
+  ✔ unsupported extensions are refused before the file is read (415) and nothing is stored (223.6886ms)
+  ✔ the declared MIME type is never trusted: real content decides (139.1502ms)
+  ✔ empty, header-only and headerless files give actionable errors (99.6449ms)
+  ✔ missing file, wrong field name and several files are rejected (125.5067ms)
+  ✔ a file above the size limit is refused with 413 and never stored (57.6665ms)
+  ✔ more columns than the limit are refused before any row is read (61.4279ms)
+  ✔ unsafe filenames never reach the disk: stored names are only <id>.<ext> inside the upload folder (320.5813ms)
+  ✔ database down: the upload fails with 503 and leaves no file behind (32.1985ms)
+✔ upload validation (1068.7049ms)
+▶ ids, pagination and query validation
+  ✔ every dataset-scoped route rejects a malformed id with 400 before touching the database (860.8016ms)
+  ✔ report and conversation routes reject malformed ids; unknown valid ids give 404 (170.8503ms)
+  ✔ a deleted dataset or report is gone for every route (234.4138ms)
+  ✔ invalid pagination is rejected, not corrected (163.8795ms)
+  ✔ explorer and chart queries are validated (shape, size, unknown columns, types) (169.0238ms)
+  ✔ the reports list rejects a repeated datasetId instead of listing every report (Day 13 fix) (99.3588ms)
+✔ ids, pagination and query validation (1699.0958ms)
+▶ report and AI request validation
+  ✔ bad report requests are refused with 400 and create no record or file (140.3563ms)
+  ✔ a hostile title is cleaned: control characters become spaces and the stored file name never uses it (53.7756ms)
+  ✔ AI questions are validated and the key/provider details never reach the client (85.7875ms)
+✔ report and AI request validation (280.3617ms)
+▶ safe errors, headers, CORS and secrets
+  ✔ malformed JSON, oversized bodies and unknown routes use the standard envelope without internals (39.0435ms)
+  ✔ an unexpected server error answers a generic 500 and the stack stays in the server log (23.0394ms)
+  ✔ security headers are set and the server does not advertise its framework (41.7773ms)
+  ✔ CORS: only the configured client origin is allowed and only the used methods (51.5812ms)
+  ✔ public endpoints never expose secrets or server paths (15.1615ms)
+  ✔ the Gemini key is read from the server environment only: no VITE_ variable and no client reference (148.0262ms)
+✔ safe errors, headers, CORS and secrets (319.2054ms)
+▶ deletion safety and cleanup on failure
+  ✔ deleting a dataset removes only its own file and records; unrelated files in the folder survive (39.015ms)
+  ✔ a stored file that cannot be removed keeps the record and a retry succeeds (D39) (38.1035ms)
+  ✔ database down: delete, analyze, report and chat fail with 503 and change nothing (50.304ms)
+✔ deletion safety and cleanup on failure (128.1999ms)
+▶ Workflow A: dataset lifecycle (CSV)
+  ✔ upload -> metadata and types -> rows -> analysis -> delete removes every related record and file (940.8605ms)
+✔ Workflow A: dataset lifecycle (CSV) (949.9051ms)
+▶ Workflow B: Excel dataset
+  ✔ worksheet selection, stored metadata, native values and type inference (159.6874ms)
+  ✔ an unknown worksheet is refused and nothing is stored (32.0313ms)
+  ✔ worksheet replacement (as the client does it): the superseded dataset is deleted only after the new upload succeeded (104.1911ms)
+  ✔ missing cells and duplicates are counted by the one server rule (CSV fixture with known issues) (94.2301ms)
+✔ Workflow B: Excel dataset (391.1631ms)
+▶ Workflow C: analysis and reports
+  ✔ generate -> persist -> retrieve -> history -> preview/download -> delete with PDF cleanup (471.0722ms)
+  ✔ the saved analysis is versioned: a re-run adds version 2 and reports use the newest (224.6486ms)
+✔ Workflow C: analysis and reports (696.6151ms)
+▶ Workflow D: AI Data Assistant
+  ✔ dataset-scoped conversation: ask, persist, retrieve, follow-up, and cleanup on dataset delete (191.5161ms)
+  ✔ expected errors: no API key, never analyzed, bad input, provider failures leave nothing stored (173.7282ms)
+✔ Workflow D: AI Data Assistant (365.7593ms)
+▶ Workflow E: dashboard and activity
+  ✔ counts, recent datasets and activity all come from persisted records, and deleted records disappear (208.2943ms)
+✔ Workflow E: dashboard and activity (208.9248ms)
+▶ parseExplorerQuery: defaults
+  ✔ no parameters (or only page and limit) is the empty request (4.5278ms)
+  ✔ empty strings count as not sent (0.5834ms)
+  ✔ any search, filter, sort or hasMissing makes the request active (1.4899ms)
+✔ parseExplorerQuery: defaults (9.7752ms)
+▶ parseExplorerQuery: search
+  ✔ is trimmed; a search of spaces is no search (0.3628ms)
+  ✔ 100 characters are allowed, 101 are rejected (2.1614ms)
+  ✔ a repeated search parameter is rejected (0.4486ms)
+  ✔ searchColumn needs a search and a plain column number (0.5755ms)
+✔ parseExplorerQuery: search (6.5911ms)
+▶ parseExplorerQuery: sort and hasMissing
+  ✔ sortBy defaults to ascending; desc is accepted (0.5671ms)
+  ✔ sortDir without sortBy is ignored; a wrong sortDir or column is rejected (0.4512ms)
+  ✔ hasMissing accepts only true or false (0.3845ms)
+✔ parseExplorerQuery: sort and hasMissing (1.7922ms)
+▶ parseExplorerQuery: filters
+  ✔ numeric between accepts numbers and plain number text, one bound is enough (1.2145ms)
+  ✔ numeric between rejects non-numbers, min > max and no bounds (0.7828ms)
+  ✔ date between: a date-only end bound covers the whole day (2.8832ms)
+  ✔ date between rejects invalid dates, reversed ranges and mixed bounds (0.6571ms)
+  ✔ equals keeps text trimmed and booleans as booleans; contains needs text (0.6831ms)
+  ✔ missing and present take no extra fields (0.3718ms)
+  ✔ rejects unknown operators, bad columns, duplicates, too many and malformed JSON (0.9917ms)
+  ✔ ten filters on ten columns are accepted (0.3817ms)
+✔ parseExplorerQuery: filters (8.7087ms)
+▶ rows route: controller wiring (stub service)
+  ✔ no Explorer parameters pass the empty request; parameters arrive parsed (141.588ms)
+  ✔ an invalid query is 400 INVALID_EXPLORER_QUERY and never reaches the service (57.1897ms)
+  ✔ invalid pagination still wins as INVALID_PAGINATION (18.1007ms)
+  ✔ GET /columns calls the service with the id (12.6618ms)
+✔ rows route: controller wiring (stub service) (239.8428ms)
+▶ rows route: real files (real service, fake model, temporary folder)
+  ✔ without parameters the response keeps its original fields (plus additive ones) (109.3202ms)
+  ✔ search finds rows across the whole dataset and reports matching totals (69.9868ms)
+  ✔ filters + sort + paging agree with hand counts (95.8027ms)
+  ✔ an empty result is 200 with no rows and zero pages (62.8397ms)
+  ✔ a filter that does not fit the column type is 400 with a readable message (51.0938ms)
+  ✔ XLSX native numbers keep their values and sort and filter as numbers (127.0462ms)
+  ✔ a dataset saved before type detection is re-inferred for filters (72.9483ms)
+  ✔ errors: unknown dataset 404, bad id 400, database down 503 (valid query only) (52.7815ms)
+✔ rows route: real files (real service, fake model, temporary folder) (643.1822ms)
+▶ columns route (real service)
+  ✔ returns the Day 5 statistics per column, with filter values, without a saved analysis (66.9651ms)
+  ✔ errors: 404, 400 and 503 (40.4111ms)
+✔ columns route (real service) (107.8939ms)
+▶ file storage configuration
+  ✔ the configured upload folder is an absolute path (1.7547ms)
+✔ file storage configuration (10.742ms)
+▶ file storage service
+  ✔ saves the file unchanged as <id>.<type>, creating the folder if needed (27.2931ms)
+  ✔ refuses to overwrite an existing file and keeps the original content (33.9209ms)
+  ✔ rejects invalid ids, file types and empty buffers (1.1897ms)
+  ✔ reads a stored file back exactly as saved (37.0107ms)
+  ✔ reading a missing file gives STORED_FILE_MISSING (404) (1.7216ms)
+  ✔ deleting removes the file and reports true (14.2275ms)
+  ✔ deleting a file that does not exist reports false without an error (1.7991ms)
+  ✔ deleting one dataset's file leaves other datasets' files alone (17.7901ms)
+  ✔ path traversal and malformed names are rejected by every function (8.5257ms)
+✔ file storage service (145.3143ms)
+▶ createGeminiClient
+  ✔ without a key it reports not configured and never builds the SDK (5.9054ms)
+  ✔ sends model, instruction and forced function calling; returns a plain result (6.1009ms)
+  ✔ maps failures to stable codes and never leaks the SDK message (6.7736ms)
+  ✔ logs status and message for unexpected failures, never the key (1.0848ms)
+  ✔ stops waiting after the timeout even if the SDK ignores the abort signal (47.4012ms)
+  ✔ blocked prompts and safety stops are AI_BAD_RESPONSE (11.7275ms)
+  ✔ an empty reply gives no function calls (the caller rejects it) (0.7747ms)
+✔ createGeminiClient (83.8571ms)
+▶ mapGeminiError
+  ✔ keeps an AppError unchanged and maps a plain Error (0.7527ms)
+✔ mapGeminiError (1.036ms)
+▶ System endpoints
+  ✔ GET /api/health returns the success envelope (98.7977ms)
+  ✔ GET /api/health reports the database state (disconnected in offline tests) (16.6826ms)
+  ✔ GET /api/config exposes the upload limit and allowed types (16.8229ms)
+  ✔ unknown routes return a NOT_FOUND error envelope (21.5861ms)
+  ✔ malformed JSON returns INVALID_JSON, not a stack trace (61.2019ms)
+✔ System endpoints (218.846ms)
+▶ CORS (browser policy, not authentication)
+  ✔ allows the configured client origin (14.2ms)
+  ✔ does not grant browser access to other origins (10.8059ms)
+✔ CORS (browser policy, not authentication) (25.6703ms)
+▶ DELETE /api/reports/:reportId
+  ✔ removes the record and the PDF, keeps other reports, and the report is gone afterwards (516.5352ms)
+  ✔ a PDF that is already missing does not block the deletion (131.2379ms)
+  ✔ a PDF that cannot be removed keeps the record, gives REPORT_DELETE_FAILED, and a retry works (116.3339ms)
+  ✔ rejects a bad id, an unknown id and a database that is down (20.0958ms)
+Unhandled error: Error: boom
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/historyActivity.test.js:155:42)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Test.run (node:internal/test_runner/test:1125:7)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ a failed record delete returns an error and a retry finishes the job (116.1982ms)
+✔ DELETE /api/reports/:reportId (911.8795ms)
+▶ DELETE /api/datasets/:id removes everything that belongs to the dataset
+  ✔ file, analyses, reports with their PDFs and chat history go; another dataset is untouched (289.5528ms)
+Unhandled error: Error: EPERM: operation not permitted, unlink 'C:\Users\Isbah\AppData\Local\Temp\datalens-day12-test-Haz31B\r-gPatCt\6b19c80c2e5038f8df986dcc.pdf'
+    at async Object.unlink (node:internal/fs/promises:1058:10)
+    at async deleteReportFile (file:///C:/dev/datalens/server/src/services/storage/reportStorage.js:66:5)
+    at async Object.deleteForDataset (file:///C:/dev/datalens/server/src/services/reportService.js:268:9)
+    at async run (file:///C:/dev/datalens/server/src/services/dbGuards.js:26:12)
+    at async Object.deleteDataset (file:///C:/dev/datalens/server/src/services/datasetService.js:220:46)
+    at async deleteDataset (file:///C:/dev/datalens/server/src/controllers/datasetController.js:111:22) {
+  errno: -4048,
+  code: 'EPERM',
+  syscall: 'unlink',
+  path: 'C:\\Users\\Isbah\\AppData\\Local\\Temp\\datalens-day12-test-Haz31B\\r-gPatCt\\6b19c80c2e5038f8df986dcc.pdf'
+}
+  ✔ a failed cleanup keeps the dataset record and a retry completes the deletion (122.9199ms)
+Unhandled error: Error: boom
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/historyActivity.test.js:225:45)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Test.run (node:internal/test_runner/test:1125:7)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ a database failure while deleting analyses keeps the record and can be retried (39.3445ms)
+  ✔ deleting a dataset that was never analyzed and has no reports still works (21.1064ms)
+✔ DELETE /api/datasets/:id removes everything that belongs to the dataset (473.7173ms)
+▶ GET /api/activity
+  ✔ is empty when nothing has happened yet (11.4368ms)
+  ✔ lists real uploads, analyses and generated reports, newest first, and updates after actions (157.9894ms)
+  ✔ merges the sources by time, applies the limit and breaks ties the same way every time (26.5653ms)
+  ✔ deleted datasets and reports disappear from the feed (137.6331ms)
+  ✔ rejects an invalid limit and reports a database that is down (44.0787ms)
+Unhandled error: Error: boom
+    at TestContext.<anonymous> (file:///C:/dev/datalens/server/tests/historyActivity.test.js:324:37)
+    at async Test.run (node:internal/test_runner/test:1125:7)
+    at async Suite.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ✔ a failing query is a clean error, not a crash (9.867ms)
+✔ GET /api/activity (388.3561ms)
+▶ parseActivityLimit
+  ✔ defaults to 10 and accepts 1 to 50 (0.9116ms)
+✔ parseActivityLimit (1.0343ms)
+▶ isMissingValue
+  ✔ null, undefined, empty and whitespace-only text and NaN are missing (2.9688ms)
+  ✔ NA, N/A, NULL and NaN are missing in any case, with spaces around them (0.4137ms)
+  ✔ 0, false, None, -, ? and ordinary text are not missing (0.34ms)
+✔ isMissingValue (9.3464ms)
+▶ inferColumnType: missing values
+  ✔ a column with no values has an unknown type (null) (0.5532ms)
+  ✔ a column where every cell is missing or a placeholder is unknown (null) (0.2406ms)
+  ✔ missing cells are ignored when deciding the type (2.3164ms)
+✔ inferColumnType: missing values (3.6217ms)
+▶ inferColumnType: boolean
+  ✔ native booleans and true/false text in any case are boolean (0.5828ms)
+  ✔ yes/no and Y/N are categorical, not boolean (0.2671ms)
+  ✔ 0/1 columns are numeric, not boolean (0.3247ms)
+  ✔ one non-boolean value makes the column categorical (0.1985ms)
+✔ inferColumnType: boolean (1.7797ms)
+▶ inferColumnType: date
+  ✔ valid YYYY-MM-DD and YYYY/MM/DD dates are dates, spaces around them ignored (0.5011ms)
+  ✔ mixed separators inside one value are not dates (0.3478ms)
+  ✔ timestamps with T or a space, seconds, fractions, Z and offsets are dates (0.2179ms)
+  ✔ ambiguous DD/MM/YYYY and MM/DD/YYYY stay categorical (0.152ms)
+  ✔ impossible calendar dates are rejected and leap years are respected (0.198ms)
+  ✔ invalid times and offsets are rejected (0.1838ms)
+  ✔ loose formats are not dates (0.2151ms)
+  ✔ numbers (such as Excel serials) are not dates, and one non-date makes the column categorical (0.1789ms)
+✔ inferColumnType: date (2.4372ms)
+▶ inferColumnType: numeric
+  ✔ native numbers and plain numeric text are numeric (0.3956ms)
+  ✔ thousands separators, percentages and currency stay categorical (0.2534ms)
+  ✔ non-finite values stay categorical (0.1923ms)
+  ✔ the 100% rule: one non-numeric value makes the column categorical (0.1751ms)
+✔ inferColumnType: numeric (1.302ms)
+▶ inferColumnType: identifier
+  ✔ id-like column names make a numeric column an identifier (0.6377ms)
+  ✔ names that merely contain the letters 'id' do not make an identifier (0.2977ms)
+  ✔ leading zeros make an otherwise numeric column an identifier (heuristic) (0.1627ms)
+  ✔ zero and decimals such as 0.5 are not leading-zero identifiers (0.1859ms)
+  ✔ integers longer than 15 digits are identifiers, 15 digits are not (text and native) (0.273ms)
+  ✔ an id-like name does not change a column that is not numeric (0.273ms)
+  ✔ isNumericMeasure accepts only the numeric type (0.4364ms)
+✔ inferColumnType: identifier (2.799ms)
+▶ inferColumnTypes
+  ✔ adds a type to each column by its index, keeps the other fields and does not change the input (2.8029ms)
+  ✔ every row counts: one bad value in the last row changes the type (0.4838ms)
+  ✔ without rows every type is null (unknown), as for datasets saved before Step 9 (0.3605ms)
+✔ inferColumnTypes (3.9893ms)
+▶ Dataset model accepts the inferred types
+  ✔ numeric, identifier, date, boolean, categorical and null all pass validation (35.6003ms)
+  ✔ an unknown type is rejected (6.5766ms)
+✔ Dataset model accepts the inferred types (42.4964ms)
+▶ parsePagination
+  ✔ uses page 1 and the endpoint default limit when nothing is given (4.0556ms)
+  ✔ accepts valid whole numbers (0.4995ms)
+  ✔ accepts exactly the maximum values and rejects one more (42.7804ms)
+  ✔ rejects invalid page values, including huge numbers (1.5917ms)
+  ✔ rejects invalid limit values, including zero and too-large numbers (1.0132ms)
+  ✔ rejects repeated parameters and objects (1.0032ms)
+  ✔ ignores query keys that are not page or limit (0.3332ms)
+  ✔ the error message names the field that is wrong (0.921ms)
+  ✔ a missing query object falls back to the defaults (0.3804ms)
+✔ parsePagination (55.8703ms)
+▶ paginate
+  ✔ rounds the page count up and computes how many items to skip (2.4583ms)
+  ✔ an exact multiple of the limit has no extra page (0.7027ms)
+  ✔ no items means zero pages and skip 0 (0.252ms)
+  ✔ a page past the end is allowed: skip is beyond the data and totalPages stays true (0.3714ms)
+  ✔ a single item fits on one page (0.2116ms)
+✔ paginate (4.5239ms)
+▶ parseIsoDate
+  ✔ date only is midnight UTC (3.0082ms)
+  ✔ time zone offsets move the instant; no offset is read as UTC (0.5033ms)
+  ✔ invalid or non-text values give null (1.0881ms)
+✔ parseIsoDate (9.7289ms)
+▶ abstract base classes
+  ✔ Parser methods must be implemented by a subclass (3.7318ms)
+  ✔ ParserCreator.createParser (the factory method) must be implemented by a subclass (0.4756ms)
+✔ abstract base classes (7.3237ms)
+▶ ParserCreator.parseFile
+  ✔ calls the factory method once and returns a complete ParsedDataset (7.4677ms)
+  ✔ rejects an empty buffer before creating a parser (0.8019ms)
+  ✔ passes content-verification errors through (0.5551ms)
+  ✔ rejects a file with no rows at all as having no headers (0.4709ms)
+  ✔ rejects a first row that looks like decimal data as having no headers (1.032ms)
+  ✔ accepts year-like numeric headers and keeps them as column names (0.6113ms)
+  ✔ rejects a header with no data rows (0.3654ms)
+  ✔ rejects a file whose data rows are all blank (0.3708ms)
+  ✔ drops blank rows between records (0.5237ms)
+  ✔ pads short rows with null so every row has one cell per column (0.4494ms)
+  ✔ ignores extra blank cells at the end of a row (0.3862ms)
+  ✔ rejects a row with extra values and names the data row (0.6348ms)
+  ✔ rejects more columns than the limit (40.3526ms)
+  ✔ rejects more data rows than the limit (0.8134ms)
+  ✔ accepts exactly the maximum number of data rows (0.4812ms)
+  ✔ blank rows do not count toward the row limit (0.3726ms)
+  ✔ a parser that stopped early (truncated) is rejected as too many rows, even with few records (0.6348ms)
+  ✔ a truncated file with no records is reported as too many (empty) rows, not as no records (0.445ms)
+  ✔ returns the original-name mapping for blank and duplicate headers (0.486ms)
+✔ ParserCreator.parseFile (58.7932ms)
+▶ pearson
+  ✔ perfect positive and negative relationships give +1 and -1 (2.7416ms)
+  ✔ matches an independent calculation (Python): sales Units vs Revenue r = 0.6946242048812822 (0.5045ms)
+  ✔ fewer than 5 complete pairs is skipped, exactly 5 is calculated (3.0992ms)
+  ✔ a constant column has no variance, even for decimals whose mean rounds differently (0.4168ms)
+  ✔ numbers too large to calculate are skipped, never NaN or Infinity (0.4232ms)
+  ✔ r stays inside [-1, 1] and lists of different length are a programming error (1.1676ms)
+✔ pearson (13.4468ms)
+▶ correlationStrength
+  ✔ thresholds are < 0.2, < 0.4, < 0.6, < 0.8 and above, on the absolute value (0.6867ms)
+✔ correlationStrength (0.9929ms)
+▶ linearRegression
+  ✔ recovers slope, intercept and R2 of an exact line (0.784ms)
+  ✔ needs 2 points and a varying x; R2 is null for a constant y (0.4858ms)
+✔ linearRegression (1.538ms)
+▶ describeTrend
+  ✔ rising: Visits monthly means with a missing March (hand/Python values) (4.1125ms)
+  ✔ a missing period widens the gap: real positions give a different slope than 0,1,2,3,4 (0.5272ms)
+  ✔ falling is the mirror image (0.2447ms)
+  ✔ near-zero slope is flat even when R2 is 1 (R2 alone is not enough) (0.3317ms)
+  ✔ identical values are flat with no R2 (0.3354ms)
+  ✔ large movement without a straight line is unclear (0.2466ms)
+  ✔ changePercent is null when the first value is 0 (no division by zero) (0.1779ms)
+✔ describeTrend (6.5635ms)
+▶ CorrelationStrategy
+  ✔ trends_demo.csv: Visits/Signups r = 0.9986234811288692, the two Bounce pairs are negligible (19.9969ms)
+  ✔ sales_small.csv: Units vs Revenue r = 0.6946242048812822 (strong), identifiers/date/text excluded (3.6308ms)
+  ✔ text-only data has no numeric columns: no pairs, no error (3.4562ms)
+  ✔ only complete pairs are used; a pair with fewer than 5 is skipped with its reason (0.8791ms)
+  ✔ a constant column is skipped with NO_VARIANCE; other pairs are unaffected (0.5965ms)
+  ✔ identifier columns are never correlated; at most 20 columns are used (3.2038ms)
+  ✔ overflowing numbers give a skipped pair, never NaN or Infinity (0.9011ms)
+✔ CorrelationStrategy (36.0411ms)
+▶ TrendStrategy
+  ✔ trends_demo.csv: monthly periods, March is a gap (null), never zero (6.4682ms)
+  ✔ trends_demo.csv: record count is flat, Signups rising, Bounce flat (tiny slope, R2 0.007) (16.3955ms)
+  ✔ sales_small.csv: four months of data is enough; Revenue average rises 2166.67 -> 3600 (9.3494ms)
+  ✔ no date column: unsupported with a reason, nothing invented (22.7415ms)
+  ✔ fewer than 4 periods with data is skipped as INSUFFICIENT_PERIODS (3.0254ms)
+  ✔ a measure with too few values is skipped for that measure only (0.8391ms)
+  ✔ at most 2 date columns and 5 measures are used; the rest are reported (1.7987ms)
+✔ TrendStrategy (61.4549ms)
+▶ CategoryPatternStrategy
+  ✔ trends_demo.csv: Channel x Visits, Mobile 192 vs Web 172, spread 20 (6.6289ms)
+  ✔ sales_small.csv: Region x Revenue sorted by average, highest/lowest over all groups (3.9987ms)
+  ✔ text_only.csv has no measures: frequency only, no comparisons, nothing invented (4.1538ms)
+  ✔ single-value and high-cardinality columns are skipped with reasons; identifiers are never groups (1.0705ms)
+  ✔ combinations are taken in column order, capped at 20, and the rest are counted (2.9625ms)
+  ✔ a comparison needs two groups with values, and ignores missing cells (0.4479ms)
+  ✔ categories are case-sensitive after trimming, like the statistics (0.5809ms)
+✔ CategoryPatternStrategy (20.7222ms)
+▶ Day 7 strategies inside the engine
+  ✔ rows are never modified and the Day 5/6 results are identical to running them alone (10.4668ms)
+  ✔ the whole engine handles a tiny dataset and an all-text dataset without errors (17.8559ms)
+✔ Day 7 strategies inside the engine (28.6035ms)
+▶ buildUserPrompt with conversation history
+  ✔ no history gives exactly the Day 9 prompt (2.277ms)
+  ✔ history is a labelled block between the dataset context and the question (0.6774ms)
+  ✔ history text cannot forge delimiters and is shortened (0.4543ms)
+✔ buildUserPrompt with conversation history (7.5291ms)
+▶ MissingValuesStrategy
+  ✔ quality_issues.csv: City 1, Age 3, Spend 1 = 5 of 40 cells (12.5%) (39.8845ms)
+  ✔ sales_small.csv has no missing cells (18.3951ms)
+  ✔ placeholders NA, N/A, NULL, NaN and blanks are missing; 0 and None are not (0.7312ms)
+  ✔ the worst rows are ordered by missing count, then row number, and capped at 10 (0.6145ms)
+  ✔ no columns or rows does not divide by zero (0.2131ms)
+✔ MissingValuesStrategy (62.8887ms)
+▶ DuplicateRowsStrategy
+  ✔ quality_issues.csv: 2 duplicates, data rows 5 and 8; first occurrences are not counted (25.1999ms)
+  ✔ datasets without duplicates report 0 (31.317ms)
+  ✔ a row repeated three times counts two duplicates, both pointing at the first row (0.8396ms)
+  ✔ comparison rule: trimmed text, all missing forms equal, case-sensitive, 5 equals '5' (0.4064ms)
+  ✔ values that only look alike are not merged: column boundaries matter (0.336ms)
+  ✔ examples are capped at 10, long cells are shortened, the count stays exact (0.5764ms)
+✔ DuplicateRowsStrategy (59.4797ms)
+▶ OutlierIqrStrategy
+  ✔ outlier_scores.csv: Q1 53.5, Q3 57.5, IQR 4, fences 47.5 and 63.5, one outlier 140 (row 11) (7.5817ms)
+  ✔ sales_small.csv: Units and Revenue have fences but no outliers (8.0585ms)
+  ✔ quality_issues.csv: missing cells are ignored; Age fences 14.25 and 52.25, Spend 12.5 and 232.5 (4.2389ms)
+  ✔ constant_small.csv (3 values) is skipped: too few values (5.8161ms)
+  ✔ text_only.csv has no numeric columns: empty list, no error (24.8945ms)
+  ✔ a constant column of 5+ values is skipped: no spread (0.5114ms)
+  ✔ a low outlier is found; fences 46.5 and 56.5 (hand-calculated) (0.4012ms)
+  ✔ a value exactly ON a fence is not an outlier (0.2799ms)
+  ✔ identifier, categorical and date columns are never checked (0.4267ms)
+  ✔ examples are capped at 10, furthest first; the count stays exact (0.7457ms)
+  ✔ results contain no NaN or Infinity (78.1652ms)
+✔ OutlierIqrStrategy (132.067ms)
+▶ queryRows: no request
+  ✔ returns every row in file order with original numbers and missing indexes (4.6811ms)
+✔ queryRows: no request (7.5834ms)
+▶ queryRows: search (whole dataset, case-insensitive)
+  ✔ finds rows on any page, not only the first (4.241ms)
+  ✔ searchColumn limits the search to one column (1.0585ms)
+  ✔ matches numbers by their text and never matches blank cells (0.3956ms)
+  ✔ placeholder text such as NA is searchable (it is what the user sees) (0.4809ms)
+  ✔ XLSX-style native numbers and booleans are searched by their text (0.3831ms)
+✔ queryRows: search (whole dataset, case-insensitive) (7.2972ms)
+▶ queryRows: filters
+  ✔ numeric between is inclusive and skips missing cells (2.3596ms)
+  ✔ missing and present use the shared missing rule (0.7163ms)
+  ✔ categorical equals is exact and case-sensitive; contains ignores case (0.8576ms)
+  ✔ date between uses whole days in UTC (1.1073ms)
+  ✔ boolean equals works with native booleans and true/false text (0.7669ms)
+  ✔ filters combine with AND, together with search and hasMissing (0.8039ms)
+  ✔ a filter that does not suit the column type is INVALID_EXPLORER_QUERY (2.0506ms)
+  ✔ an all-missing column (type null) accepts only missing and present (0.4997ms)
+  ✔ identifier columns are filtered as text, never as numbers (0.8064ms)
+✔ queryRows: filters (10.8945ms)
+▶ queryRows: sorting
+  ✔ numeric: ascending and descending, missing last in both, ties by row number (1.3665ms)
+  ✔ numbers sort as numbers, not as text (9 before 10) (0.4111ms)
+  ✔ text: case-insensitive, then code-point order; missing last (0.7696ms)
+  ✔ dates sort by time, booleans false before true (0.8987ms)
+  ✔ a sort on a missing column is rejected (0.3385ms)
+✔ queryRows: sorting (4.2491ms)
+▶ queryRows: paging after filter and sort
+  ✔ pages are cut AFTER filtering and sorting, with original row numbers (0.5036ms)
+  ✔ a page past the end is empty but keeps the matching total (0.2981ms)
+  ✔ sales: revenue descending (0.3532ms)
+✔ queryRows: paging after filter and sort (1.427ms)
+▶ queryRows: invariants
+  ✔ rows are returned unchanged and not copied or reordered in the source (0.3418ms)
+  ✔ describeRequest echoes the applied request (0.321ms)
+✔ queryRows: invariants (0.8779ms)
+▶ decorator structure
+  ✔ the abstract classes cannot be created directly (3.9195ms)
+  ✔ a decorator must wrap a ReportComponent (0.6298ms)
+  ✔ an unfinished subclass fails loudly instead of printing nothing (0.9369ms)
+  ✔ every decorator is a ReportComponent and wraps the one before it (0.8282ms)
+  ✔ the base report alone has no sections (2.1604ms)
+✔ decorator structure (15.2558ms)
+▶ composeReport: selected sections
+  ✔ only the selected sections are included (0.8998ms)
+  ✔ sections always come in the fixed report order, whatever the order requested (0.6034ms)
+✔ composeReport: selected sections (1.8122ms)
+▶ what each decorator writes (real analysis of sales_small.csv)
+  ✔ headings match exactly the selected sections, in order (109.909ms)
+  ✔ the base report always writes the title block with the dataset size and analysis version (24.2081ms)
+  ✔ Statistics: the numeric table holds the hand-checked values (13.6206ms)
+  ✔ Statistics: category and date tables use the real values (18.3913ms)
+  ✔ Overview: counts, details and the column list come from the dataset and the analysis (22.2981ms)
+  ✔ Patterns: correlation, trend and comparison rows are the real results and say they are not causes or forecasts (19.2551ms)
+  ✔ Quality and Outliers: a file without issues says so; a file with issues lists them (24.1215ms)
+  ✔ Charts: one chart is drawn per selected chart (7.4127ms)
+  ✔ AI Summary is clearly labelled and lists the facts and the model (5.1528ms)
+  ✔ the AI decorator is the only one that needs aiSummary data (12.118ms)
+✔ what each decorator writes (real analysis of sales_small.csv) (257.8297ms)
+▶ generatePdf
+  ✔ makes a real PDF with the dataset's actual numbers, every section and every chart type (338.6824ms)
+  ✔ only the selected sections appear (41.8324ms)
+  ✔ a different dataset gives different numbers (nothing is hard-coded) (37.3613ms)
+  ✔ a long report continues on new pages with page numbers and no content lost (300.9607ms)
+  ✔ text the PDF fonts cannot draw becomes '?' and the report says so (57.9597ms)
+  ✔ all charts are drawn from real aggregates: a chart of other columns changes the PDF text (18.99ms)
+✔ generatePdf (799.0025ms)
+▶ niceScale
+  ✔ covers the data with round ticks (0.6232ms)
+  ✔ a constant value still gets a range (0.3728ms)
+  ✔ negative values and tiny ranges (0.4228ms)
+✔ niceScale (1.7978ms)
+▶ report formatting
+  ✔ numbers use the same English style everywhere (0.8041ms)
+  ✔ dates are UTC (0.2407ms)
+  ✔ pdfText removes control characters, replaces unsupported characters and shortens (0.6183ms)
+✔ report formatting (2.0361ms)
+▶ parseReportBody
+  ✔ accepts sections and returns them in report order, with a cleaned title (7.0089ms)
+  ✔ the title is optional (0.5125ms)
+  ✔ rejects a body that is not an object, missing or empty sections, unknown and repeated sections (0.8077ms)
+  ✔ rejects a title that is not text or too long (0.3989ms)
+  ✔ charts: parsed with the same rules as the chart endpoint; nulls mean 'not set' (1.1443ms)
+  ✔ charts: required with the Charts section, forbidden without it, limited in number and in shape (3.6964ms)
+✔ parseReportBody (16.6701ms)
+▶ POST /api/datasets/:id/reports: a real report
+  ✔ generates, stores and serves a PDF built from the dataset's real analysis (349.2974ms)
+  ✔ the default title names the dataset; the newest analysis version is used (88.4684ms)
+  ✔ only the chosen sections are in the PDF (57.3669ms)
+✔ POST /api/datasets/:id/reports: a real report (501.9648ms)
+▶ AI summary section
+  ✔ uses the real assistant machinery, is labelled, and appears in the PDF (67.2484ms)
+  ✔ without a key: AI_NOT_CONFIGURED (503) and nothing is stored; reports without AI still work (49.8069ms)
+  ✔ an AI error or an unusable answer stores nothing (41.4294ms)
+✔ AI summary section (159.0239ms)
+▶ refusals leave no trace
+  ✔ invalid ids and requests (53.5118ms)
+  ✔ unknown dataset, never analyzed, database down (41.0192ms)
+  ✔ a chart the data cannot draw is refused with the chart message (34.1791ms)
+  ✔ an analysis saved before Day 6/7 cannot supply some sections: ANALYSIS_OUTDATED, never a hole in the PDF (71.4709ms)
+  ✔ the database failing while saving the record: 503 and no file (31.2229ms)
+✔ refusals leave no trace (232.13ms)
+▶ a failure while writing the PDF
+  ✔ is reported, the record says failed, no file is left, and the PDF is not offered (57.1609ms)
+✔ a failure while writing the PDF (57.4014ms)
+▶ report history, metadata, and errors
+  ✔ lists newest first, filters by dataset, paginates, and reads one report (118.424ms)
+  ✔ bad ids, bad paging, unknown reports, and a missing PDF file (57.2312ms)
+  ✔ reports survive a server restart (same records and files, new app) (49.6743ms)
+✔ report history, metadata, and errors (225.594ms)
+▶ security headers
+  ✔ the PDF response keeps the global Helmet settings (the client shows it from a blob URL, so nothing is weakened) (35.0574ms)
+  ✔ CORS still allows only the configured client origin (4.7319ms)
+✔ security headers (39.9559ms)
+▶ report file storage
+  ✔ saves a PDF as <id>.pdf, reads it back unchanged, and deletes it (14.0049ms)
+  ✔ creates the folder, never overwrites, and refuses an empty buffer (8.5771ms)
+  ✔ a missing file is REPORT_FILE_MISSING (404) (2.1236ms)
+  ✔ names are checked strictly: no path traversal, no other extension, no user text (1.1662ms)
+✔ report file storage (32.5706ms)
+▶ Report model rules (offline)
+  ✔ a minimal record is valid and starts as generating (18.7168ms)
+  ✔ storedFileName must be exactly <_id>.pdf (4.4804ms)
+  ✔ status, title and version rules (5.6145ms)
+✔ Report model rules (offline) (29.2589ms)
+▶ isBlankCell
+  ✔ treats null, undefined, empty and whitespace-only text as blank (3.5241ms)
+  ✔ does not treat zero, false or text as blank (0.3866ms)
+✔ isBlankCell (8.3244ms)
+▶ isBlankRow
+  ✔ is true for an empty row and for rows of blank cells (0.3409ms)
+  ✔ is false when any cell has a value (including 0) (0.3968ms)
+✔ isBlankRow (1.144ms)
+▶ statisticsMath
+  ✔ quantile by linear interpolation (outlier_scores: Q1 53.5, median 55, Q3 57.5) (2.348ms)
+  ✔ summarizes Units from sales_small: sum 57, mean 4.75, median 4.5, sample SD 1.7645 (1.1036ms)
+  ✔ summarizes Revenue from sales_small: mean 2758.33, median 2650, SD 1103.27 (0.5426ms)
+  ✔ one value: SD is null, not NaN; quartiles equal the value (0.2878ms)
+  ✔ constant values: SD is 0 and IQR is 0 (0.3603ms)
+  ✔ an empty list gives null; the input array is not reordered (2.2442ms)
+  ✔ negative numbers and decimals (0.415ms)
+✔ statisticsMath (10.4955ms)
+▶ StatisticsStrategy on sample data
+  ✔ sales_small.csv: numeric, categorical and date columns (22.6609ms)
+  ✔ quality_issues.csv: missing cells are counted and excluded from statistics (11.6394ms)
+  ✔ outlier_scores.csv: Score statistics; Employee is a categorical id-like text column (20.9383ms)
+  ✔ text_only.csv: no numeric or date summaries at all (7.1836ms)
+  ✔ constant_small.csv: constant column has SD 0 and IQR 0 (13.6291ms)
+  ✔ no result contains NaN or Infinity, and results survive JSON (56.3271ms)
+✔ StatisticsStrategy on sample data (135.5237ms)
+▶ StatisticsStrategy on in-memory columns
+  ✔ identifier: distinct count only, never numeric statistics (1.7157ms)
+  ✔ boolean: true and false counts for native and text values (1.5705ms)
+  ✔ date: compares real instants, so time zone offsets are respected (0.4636ms)
+  ✔ a column with every cell missing (type null) is reported as empty (0.3961ms)
+  ✔ a single numeric value: SD is null (0.3006ms)
+  ✔ numeric text values and native numbers are both read; categorical keeps case (0.5142ms)
+  ✔ more than 10 distinct categories: top 10 shown, the rest counted in otherCount (0.4415ms)
+✔ StatisticsStrategy on in-memory columns (6.2694ms)
+▶ granularity and period labels
+  ✔ auto rule: <= 62 days day, <= 1100 days month, else year (1.9417ms)
+  ✔ labels are 2024-01-05, 2024-01 and 2024, bucketed in UTC (4.4201ms)
+  ✔ resolveGranularity reads the span of all valid dates; manual choice wins; no dates gives null (3.6411ms)
+✔ granularity and period labels (15.8902ms)
+▶ buildTimeSeries
+  ✔ an empty month is a gap (null), never zero; the sum and mean are of real values only (1.831ms)
+  ✔ counting records needs no value column and counts rows with a valid date (0.5628ms)
+  ✔ more than 500 periods with data is refused (tooManyPeriods) instead of building a huge result (6.9046ms)
+  ✔ when the calendar range is huge, only periods with data are listed (0.7505ms)
+✔ buildTimeSeries (10.6671ms)
+▶ parser selector (Factory Method entry point)
+  ✔ getExtension lower-cases the extension and handles missing ones (1.1349ms)
+  ✔ returns the matching creator for each supported extension (0.392ms)
+  ✔ every extension allowed by the configuration has a creator (0.3664ms)
+  ✔ an unsupported extension is rejected with UNSUPPORTED_FILE_TYPE (415) (0.7487ms)
+✔ parser selector (Factory Method entry point) (4.3298ms)
+✔ keeps a non-ASCII file name exactly as the browser sent it (71.3702ms)
+▶ POST /api/datasets/upload: valid files
+  ✔ accepts a CSV file and returns dimensions, columns and a preview (12.4205ms)
+  ✔ the file extension is matched case-insensitively (7.877ms)
+  ✔ accepts an XLSX file and uses the first worksheet by default (44.7193ms)
+  ✔ reads the worksheet named in the "sheet" field (17.0533ms)
+  ✔ the preview is capped at 10 rows but rowCount covers the whole file (10.2995ms)
+✔ POST /api/datasets/upload: valid files (93.0261ms)
+▶ POST /api/datasets/upload: rejected requests
+  ✔ no file at all gives NO_FILE (400) (7.4365ms)
+  ✔ a file in the wrong form field gives INVALID_UPLOAD (400) (7.911ms)
+  ✔ more than one file gives INVALID_UPLOAD (400) (7.1031ms)
+  ✔ an unsupported type (.txt) gives UNSUPPORTED_FILE_TYPE (415) (9.7228ms)
+  ✔ a legacy .xls file gets the specific .xls message (415) (6.6566ms)
+  ✔ a zero-byte file gives EMPTY_FILE (400) (8.866ms)
+  ✔ a header with no data rows gives NO_RECORDS (422) (8.691ms)
+  ✔ a ZIP renamed to .csv gives INVALID_CONTENT (422) (10.346ms)
+  ✔ text renamed to .xlsx gives INVALID_CONTENT (422) (6.7831ms)
+  ✔ a corrupt .xlsx gives INVALID_CONTENT (422) (9.9737ms)
+  ✔ an unknown worksheet name gives SHEET_NOT_FOUND (400) (15.1901ms)
+  ✔ a file over the size limit gives FILE_TOO_LARGE (413) (26.8401ms)
+✔ POST /api/datasets/upload: rejected requests (127.0008ms)
+▶ uploadError
+  ✔ every code returns an AppError with the expected HTTP status (50.0864ms)
+  ✔ the size message states the configured limit (0.6973ms)
+  ✔ legacy .xls files get a specific message (0.3545ms)
+  ✔ other unsupported extensions get the generic message (0.3932ms)
+  ✔ the row limit message uses thousands separators and mentions empty rows (0.55ms)
+  ✔ long sheet names are shortened inside the message (0.3333ms)
+  ✔ an unknown code is a programming error (1.1688ms)
+✔ uploadError (56.7314ms)
+▶ uploadError with the existing Day 1 error handling
+  ✔ AppError keeps the constructor contract that uploadError relies on (0.5206ms)
+  ✔ the existing errorHandler turns upload errors into the standard envelope (149.6586ms)
+✔ uploadError with the existing Day 1 error handling (150.6451ms)
+▶ upload persistence (controller + dataset service)
+  ✔ a valid CSV is handed to the service unchanged and the response carries the dataset id (86.3559ms)
+  ✔ an XLSX upload passes the chosen worksheet to the service (47.6826ms)
+  ✔ rejected uploads never reach the service, so nothing is saved (D30) (41.5291ms)
+  ✔ a DATABASE_UNAVAILABLE error from the service becomes a 503 error envelope (12.3875ms)
+✔ upload persistence (controller + dataset service) (190.5558ms)
+▶ XlsxParser basics
+  ✔ is a Parser and reports the xlsx file type (2.3973ms)
+  ✔ reads headers and values, keeping numbers and booleans as they are (60.2458ms)
+  ✔ keeps text exactly as written (leading zeros, spaces) (9.2529ms)
+  ✔ uses the saved result of a formula (10.4914ms)
+  ✔ turns date-formatted cells into ISO text, without time zone shifts (13.8317ms)
+  ✔ drops empty columns on the left and skips blank rows before the header (7.7121ms)
+  ✔ keeps blank rows between records (the creator removes them) (11.0523ms)
+✔ XlsxParser basics (118.3878ms)
+▶ XlsxParser worksheets
+  ✔ reads the FIRST worksheet by default and lists every worksheet name (8.6093ms)
+  ✔ reads the requested worksheet (7.5875ms)
+  ✔ a sheet named like a number is found by name, not by position (9.3093ms)
+  ✔ an unknown worksheet is rejected with SHEET_NOT_FOUND (27.181ms)
+  ✔ an empty worksheet returns no rows (the creator reports NO_HEADERS) (6.2562ms)
+✔ XlsxParser worksheets (59.6304ms)
+▶ XlsxParser content checks
+  ✔ accepts a real .xlsx file (4.154ms)
+  ✔ rejects plain text renamed to .xlsx (0.556ms)
+  ✔ rejects old .xls or password-protected files and explains why (1.1918ms)
+  ✔ a damaged workbook (ZIP signature, garbage inside) is invalid content (1.9012ms)
+  ✔ a ZIP archive that is not a workbook is invalid content (1.0161ms)
+✔ XlsxParser content checks (9.3934ms)
+▶ XlsxParser limits (parser contract)
+  ✔ stops after more than maxRecords records and reports truncated (10.529ms)
+  ✔ is not truncated when the sheet has exactly maxRecords records (8.958ms)
+  ✔ is not truncated when the sheet has exactly scanLimit data rows (7.3523ms)
+  ✔ a sheet larger than the scan limit is reported as truncated, even if the extra rows are far down (8.9602ms)
+✔ XlsxParser limits (parser contract) (36.3664ms)
+▶ XlsxParserCreator (Factory Method)
+  ✔ is a ParserCreator whose factory method returns an XlsxParser (4.9025ms)
+  ✔ turns a valid workbook into a complete dataset (63.8705ms)
+  ✔ multi-sheet workbook: first sheet by default, chosen sheet on request, names always listed (26.2337ms)
+  ✔ pads short rows and removes blank rows (16.0073ms)
+  ✔ keeps the original header text for blank and duplicate headers (6.7256ms)
+  ✔ an empty worksheet is rejected as having no headers (8.9785ms)
+  ✔ a header row with no data rows is rejected (6.8268ms)
+  ✔ rejects a zero-byte file (0.9265ms)
+  ✔ rejects text and corrupt files as invalid content (1.3582ms)
+  ✔ rejects an unknown worksheet name (6.6837ms)
+  ✔ rejects more columns than the limit (72.2611ms)
+  ✔ accepts exactly the maximum number of records and rejects one more (19.2948ms)
+  ✔ an oversized worksheet is rejected, never silently cut (8.6678ms)
+  ✔ blank rows between records do not count toward the row limit (11.3993ms)
+✔ XlsxParserCreator (Factory Method) (258.5088ms)
+▶ checkZipSize
+  ✔ real workbooks pass (7.4227ms)
+  ✔ declared sizes below the limit pass, above the limit are refused (sum over all entries) (0.961ms)
+  ✔ ZIP64 markers and too many entries are refused (0.9387ms)
+  ✔ an unreadable or damaged directory is left to SheetJS (no false rejection, no crash) (0.5303ms)
+✔ checkZipSize (11.8679ms)
+▶ the guard inside the upload flow
+  ✔ a zip bomb renamed .xlsx is refused as INVALID_CONTENT (422) before SheetJS reads it (82.1548ms)
+  ✔ normal workbooks still parse (29.8973ms)
+✔ the guard inside the upload flow (112.3725ms)
+ℹ tests 735
+ℹ suites 151
+ℹ pass 735
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11343.7324
+ℹ start of coverage report
+ℹ ---------------------------------------------------------------------------------------------
+ℹ file                              | line % | branch % | funcs % | uncovered lines
+ℹ ---------------------------------------------------------------------------------------------
+ℹ src                               |        |          |         | 
+ℹ  app.js                           | 100.00 |   100.00 |  100.00 | 
+ℹ  config                           |        |          |         | 
+ℹ   database.js                     |  54.90 |    66.67 |   25.00 | 16-32 36-39 43-44
+ℹ   env.js                          |  92.42 |    68.75 |  100.00 | 23-27
+ℹ  controllers                      |        |          |         | 
+ℹ   activityController.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   analysisController.js           | 100.00 |   100.00 |  100.00 | 
+ℹ   chartController.js              | 100.00 |   100.00 |  100.00 | 
+ℹ   chatController.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   configController.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   conversationController.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   datasetController.js            | 100.00 |   100.00 |  100.00 | 
+ℹ   healthController.js             | 100.00 |   100.00 |  100.00 | 
+ℹ   reportController.js             | 100.00 |   100.00 |  100.00 | 
+ℹ  middleware                       |        |          |         | 
+ℹ   errorHandler.js                 | 100.00 |    91.67 |  100.00 | 
+ℹ   uploadMiddleware.js             | 100.00 |   100.00 |  100.00 | 
+ℹ  models                           |        |          |         | 
+ℹ   AnalysisResult.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   ChatMessage.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   Conversation.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   Dataset.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ   Report.js                       | 100.00 |   100.00 |  100.00 | 
+ℹ  routes                           |        |          |         | 
+ℹ   activityRoutes.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   analysisRoutes.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   chartRoutes.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   chatRoutes.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ   configRoutes.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   datasetRoutes.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   healthRoutes.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js                        | 100.00 |   100.00 |  100.00 | 
+ℹ   reportRoutes.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ  services                         |        |          |         | 
+ℹ   activityService.js              |  97.22 |    90.00 |   92.31 | 62-64
+ℹ   ai                              |        |          |         | 
+ℹ    answerParser.js                | 100.00 |    96.15 |  100.00 | 
+ℹ    answerQuestion.js              | 100.00 |    85.29 |   80.00 | 
+ℹ    chatRequest.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ    contextBuilder.js              |  98.28 |    73.68 |   93.55 | 284-288
+ℹ    conversationRequest.js         | 100.00 |    90.00 |  100.00 | 
+ℹ    geminiClient.js                | 100.00 |    87.76 |   90.00 | 
+ℹ    promptBuilder.js               | 100.00 |   100.00 |  100.00 | 
+ℹ    tools                          |        |          |         | 
+ℹ     aggregateTool.js              | 100.00 |    93.94 |  100.00 | 
+ℹ     columnLookup.js               |  95.00 |    88.24 |  100.00 | 23-24
+ℹ     countRowsTool.js              | 100.00 |    95.83 |  100.00 | 
+ℹ     index.js                      | 100.00 |    90.91 |  100.00 | 
+ℹ   analysis                        |        |          |         | 
+ℹ    aggregation.js                 |  94.00 |    85.00 |  100.00 | 24-25 42
+ℹ    AnalysisEngine.js              | 100.00 |   100.00 |  100.00 | 
+ℹ    cellValues.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ    index.js                       | 100.00 |   100.00 |  100.00 | 
+ℹ    patternMath.js                 | 100.00 |    92.19 |  100.00 | 
+ℹ    resolveColumns.js              | 100.00 |   100.00 |  100.00 | 
+ℹ    statisticsMath.js              | 100.00 |   100.00 |  100.00 | 
+ℹ    strategies                     |        |          |         | 
+ℹ     AnalysisStrategy.js           | 100.00 |   100.00 |  100.00 | 
+ℹ     CategoryPatternStrategy.js    | 100.00 |    97.50 |  100.00 | 
+ℹ     CorrelationStrategy.js        | 100.00 |   100.00 |  100.00 | 
+ℹ     DuplicateRowsStrategy.js      | 100.00 |    95.00 |  100.00 | 
+ℹ     MissingValuesStrategy.js      | 100.00 |   100.00 |  100.00 | 
+ℹ     OutlierIqrStrategy.js         | 100.00 |    96.55 |  100.00 | 
+ℹ     StatisticsStrategy.js         | 100.00 |    88.37 |  100.00 | 
+ℹ     TrendStrategy.js              |  98.46 |    91.18 |  100.00 | 51-52
+ℹ    timeSeries.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   analysisService.js              |  96.77 |    93.94 |  100.00 | 58-61
+ℹ   charts                          |        |          |         | 
+ℹ    BarChartStrategy.js            | 100.00 |   100.00 |  100.00 | 
+ℹ    ChartBuilder.js                | 100.00 |   100.00 |  100.00 | 
+ℹ    chartRequest.js                | 100.00 |    97.30 |  100.00 | 
+ℹ    ChartStrategy.js               | 100.00 |   100.00 |  100.00 | 
+ℹ    groupedValues.js               | 100.00 |    97.30 |  100.00 | 
+ℹ    HistogramChartStrategy.js      |  95.00 |    93.33 |  100.00 | 42-43 46-47
+ℹ    index.js                       | 100.00 |   100.00 |  100.00 | 
+ℹ    LineChartStrategy.js           |  95.65 |    90.91 |  100.00 | 37-38 55-56
+ℹ    PieChartStrategy.js            | 100.00 |    96.97 |  100.00 | 
+ℹ    ScatterChartStrategy.js        | 100.00 |   100.00 |  100.00 | 
+ℹ   chartService.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ   chatService.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   conversationService.js          |  98.38 |    90.54 |   97.14 | 90-91 199-200
+ℹ   datasetCleanups.js              | 100.00 |   100.00 |  100.00 | 
+ℹ   datasetRows.js                  | 100.00 |    94.44 |  100.00 | 
+ℹ   datasetService.js               |  98.23 |    93.33 |  100.00 | 79-82
+ℹ   dbGuards.js                     | 100.00 |   100.00 |  100.00 | 
+ℹ   explorer                        |        |          |         | 
+ℹ    columnDetails.js               | 100.00 |   100.00 |  100.00 | 
+ℹ    explorerQuery.js               | 100.00 |    97.90 |  100.00 | 
+ℹ    queryRows.js                   |  99.16 |    97.86 |  100.00 | 99-100
+ℹ   parsing                         |        |          |         | 
+ℹ    columns.js                     | 100.00 |   100.00 |  100.00 | 
+ℹ    CsvParser.js                   | 100.00 |    94.74 |  100.00 | 
+ℹ    CsvParserCreator.js            | 100.00 |   100.00 |  100.00 | 
+ℹ    Parser.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ    ParserCreator.js               | 100.00 |    96.67 |  100.00 | 
+ℹ    parserSelector.js              | 100.00 |   100.00 |  100.00 | 
+ℹ    rowUtils.js                    | 100.00 |   100.00 |  100.00 | 
+ℹ    XlsxParser.js                  |  95.63 |    87.84 |  100.00 | 67 110-112 149-150 164-165
+ℹ    XlsxParserCreator.js           | 100.00 |   100.00 |  100.00 | 
+ℹ    zipGuard.js                    | 100.00 |   100.00 |  100.00 | 
+ℹ   profiling                       |        |          |         | 
+ℹ    inferColumnTypes.js            | 100.00 |    98.95 |  100.00 | 
+ℹ   reports                         |        |          |         | 
+ℹ    aiSummary.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ    BaseReport.js                  | 100.00 |    83.33 |  100.00 | 
+ℹ    chartPainter.js                |  98.56 |    74.32 |  100.00 | 52-54 158
+ℹ    composeReport.js               | 100.00 |   100.00 |  100.00 | 
+ℹ    generatePdf.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ    pdfWriter.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ    ReportComponent.js             |  86.67 |   100.00 |   33.33 | 23-24 28-29
+ℹ    reportFormat.js                |  99.06 |    83.33 |   90.91 | 74
+ℹ    reportRequest.js               | 100.00 |   100.00 |  100.00 | 
+ℹ    SectionDecorator.js            | 100.00 |   100.00 |  100.00 | 
+ℹ    sections                       |        |          |         | 
+ℹ     AiSummarySectionDecorator.js  | 100.00 |   100.00 |  100.00 | 
+ℹ     ChartsSectionDecorator.js     | 100.00 |   100.00 |  100.00 | 
+ℹ     OutliersSectionDecorator.js   |  91.30 |    76.92 |   88.89 | 27-28 42-43
+ℹ     OverviewSectionDecorator.js   | 100.00 |    92.86 |  100.00 | 
+ℹ     PatternsSectionDecorator.js   |  87.88 |    52.17 |  100.00 | 20-21 58-61 76-78 81-83
+ℹ     QualitySectionDecorator.js    | 100.00 |   100.00 |  100.00 | 
+ℹ     StatisticsSectionDecorator.js |  80.00 |    77.78 |   81.25 | 61-67 71-78 82-83
+ℹ   reportService.js                |  98.61 |    88.17 |  100.00 | 112-113 125-126
+ℹ   storage                         |        |          |         | 
+ℹ    fileStorage.js                 |  98.18 |    96.43 |  100.00 | 45-46
+ℹ    reportStorage.js               | 100.00 |    96.00 |  100.00 | 
+ℹ  utils                            |        |          |         | 
+ℹ   aiErrors.js                     | 100.00 |    90.00 |  100.00 | 
+ℹ   analysisErrors.js               | 100.00 |    75.00 |  100.00 | 
+ℹ   AppError.js                     | 100.00 |   100.00 |  100.00 | 
+ℹ   chartErrors.js                  | 100.00 |   100.00 |  100.00 | 
+ℹ   conversationErrors.js           | 100.00 |    85.71 |  100.00 | 
+ℹ   datasetErrors.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   explorerErrors.js               | 100.00 |   100.00 |  100.00 | 
+ℹ   missingValues.js                | 100.00 |   100.00 |  100.00 | 
+ℹ   pagination.js                   | 100.00 |   100.00 |  100.00 | 
+ℹ   reportErrors.js                 | 100.00 |    90.91 |  100.00 | 
+ℹ   response.js                     | 100.00 |   100.00 |  100.00 | 
+ℹ   uploadErrors.js                 | 100.00 |    95.45 |  100.00 | 
+ℹ tests                             |        |          |         | 
+ℹ  helpers                          |        |          |         | 
+ℹ   fakeAnalysisModel.js            |  92.71 |    92.00 |   87.50 | 40-46
+ℹ   fakeConversationModels.js       |  97.96 |    90.16 |  100.00 | 21 126-127
+ℹ   fakeDatasetModel.js             |  96.12 |    81.82 |   89.47 | 45 79-81 84
+ℹ   fakeDatasetService.js           | 100.00 |    85.71 |  100.00 | 
+ℹ   fakeGeminiClient.js             | 100.00 |    83.33 |  100.00 | 
+ℹ   fakeReportModel.js              |  98.97 |    79.41 |  100.00 | 75
+ℹ   loadFixture.js                  | 100.00 |    81.82 |  100.00 | 
+ℹ   pdfText.js                      |  92.31 |    83.33 |  100.00 | 14-15
+ℹ   recordingWriter.js              | 100.00 |   100.00 |   88.89 | 
+ℹ   reportFixtures.js               | 100.00 |    75.00 |  100.00 | 
+ℹ ---------------------------------------------------------------------------------------------
+ℹ all files                         |  98.46 |    92.71 |   97.55 | 
+ℹ ---------------------------------------------------------------------------------------------
+ℹ end of coverage report

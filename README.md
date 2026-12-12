@@ -1,5 +1,8 @@
 # DataLens – AI-Powered Data Intelligence Platform
 
+[![Build and Test](https://github.com/isbaht06/datalens/actions/workflows/build.yml/badge.svg?branch=release%2F1.0.0)](https://github.com/isbaht06/datalens/actions/workflows/build.yml)
+
+
 Web app that turns real CSV/XLSX datasets into validated previews, statistics, data-quality checks, patterns, interactive charts, dataset-grounded AI answers and downloadable PDF reports. SCD end-semester project (Air University, Islamabad).
 
 See PROGRESS.md for current status.

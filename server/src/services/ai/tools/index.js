@@ -11,7 +11,9 @@ import { ToolInputError } from "./columnLookup.js";
 // server code the Visualizations and Data Explorer use. A bad argument is not a crash: the
 // message goes back to Gemini, which may correct the call (within the per-question tool budget).
 
-export function createToolbox({ chartBuilder = createDefaultChartBuilder() } = {}) {
+export function createToolbox({
+  chartBuilder = createDefaultChartBuilder(),
+} = {}) {
   const tools = {
     aggregate: (args, dataset) => runAggregate(args, dataset, { chartBuilder }),
     count_rows: (args, dataset) => runCountRows(args, dataset),
@@ -26,14 +28,18 @@ export function createToolbox({ chartBuilder = createDefaultChartBuilder() } = {
      * Only mistakes in Gemini's arguments become {ok:false}; real bugs still throw.
      */
     run(name, args, dataset) {
+      if (!Object.hasOwn(tools, name)) {
+        return { ok: false, error: `Unknown tool "${name}".` };
+      }
       const tool = tools[name];
-      if (!tool) return { ok: false, error: `Unknown tool "${name}".` };
       try {
         return { ok: true, result: tool(args ?? {}, dataset) };
       } catch (error) {
         const isInputProblem =
           error instanceof ToolInputError ||
-          (error instanceof AppError && (error.code === INVALID_CHART_REQUEST || error.code === INVALID_EXPLORER_QUERY));
+          (error instanceof AppError &&
+            (error.code === INVALID_CHART_REQUEST ||
+              error.code === INVALID_EXPLORER_QUERY));
         if (isInputProblem) return { ok: false, error: error.message };
         throw error;
       }

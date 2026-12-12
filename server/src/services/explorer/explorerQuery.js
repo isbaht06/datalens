@@ -109,6 +109,29 @@ function textValue(value) {
   return text;
 }
 
+// Keeps numeric and date bounds separate while preserving the original validation messages.
+function normalizeBetweenFilter(raw, column, op) {
+  const hasNumbers = raw.min !== undefined || raw.max !== undefined;
+  const hasDates = raw.from !== undefined || raw.to !== undefined;
+  if (hasNumbers && hasDates) throw explorerError(`A "between" filter uses min/max OR from/to, not both.`);
+  if (!hasNumbers && !hasDates) throw explorerError(`A "between" filter needs at least one bound.`);
+
+  if (hasNumbers) {
+    const min = raw.min === undefined || raw.min === null || raw.min === "" ? null : boundNumber(raw.min, "min");
+    const max = raw.max === undefined || raw.max === null || raw.max === "" ? null : boundNumber(raw.max, "max");
+    if (min === null && max === null) throw explorerError(`A "between" filter needs at least one bound.`);
+    if (min !== null && max !== null && min > max) throw explorerError("The minimum cannot be larger than the maximum.");
+    return { column, op, min, max };
+  }
+
+  const empty = (v) => v === undefined || v === null || v === "";
+  const from = empty(raw.from) ? null : boundDate(raw.from, "from", false);
+  const to = empty(raw.to) ? null : boundDate(raw.to, "to", true);
+  if (from === null && to === null) throw explorerError(`A "between" filter needs at least one bound.`);
+  if (from !== null && to !== null && from > to) throw explorerError("The start date cannot be after the end date.");
+  return { column, op, from, to };
+}
+
 function normalizeFilter(raw) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     throw explorerError("Each filter must be an object with a column and an op.");
@@ -132,26 +155,7 @@ function normalizeFilter(raw) {
     return { column, op, value: textValue(raw.value) };
   }
 
-  // between: numbers (min/max) or dates (from/to), never both kinds, at least one bound.
-  const hasNumbers = raw.min !== undefined || raw.max !== undefined;
-  const hasDates = raw.from !== undefined || raw.to !== undefined;
-  if (hasNumbers && hasDates) throw explorerError(`A "between" filter uses min/max OR from/to, not both.`);
-  if (!hasNumbers && !hasDates) throw explorerError(`A "between" filter needs at least one bound.`);
-
-  if (hasNumbers) {
-    const min = raw.min === undefined || raw.min === null || raw.min === "" ? null : boundNumber(raw.min, "min");
-    const max = raw.max === undefined || raw.max === null || raw.max === "" ? null : boundNumber(raw.max, "max");
-    if (min === null && max === null) throw explorerError(`A "between" filter needs at least one bound.`);
-    if (min !== null && max !== null && min > max) throw explorerError("The minimum cannot be larger than the maximum.");
-    return { column, op, min, max };
-  }
-
-  const empty = (v) => v === undefined || v === null || v === "";
-  const from = empty(raw.from) ? null : boundDate(raw.from, "from", false);
-  const to = empty(raw.to) ? null : boundDate(raw.to, "to", true);
-  if (from === null && to === null) throw explorerError(`A "between" filter needs at least one bound.`);
-  if (from !== null && to !== null && from > to) throw explorerError("The start date cannot be after the end date.");
-  return { column, op, from, to };
+  return normalizeBetweenFilter(raw, column, op);
 }
 
 function parseFilters(text) {

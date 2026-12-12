@@ -54,6 +54,51 @@ export async function parseStoredDataset(record, { baseDir, logger = console } =
   return parsed;
 }
 
+// Shared response fields keep both Explorer paths consistent.
+function pageMetadata(parsed, { page, limit }) {
+  return { sheetName: parsed.sheetName, page, limit, totalDatasetRows: parsed.rowCount };
+}
+
+function loadQueriedPage(record, parsed, { page, limit }, request) {
+  // Types saved at upload; older datasets are re-inferred (D44).
+  const columns = record.columns?.length
+    ? resolveColumns(record.columns, parsed.rows)
+    : inferColumnTypes(parsed.columns, parsed.rows);
+  const { totalMatching, items } = queryRows(
+    { columns, rows: parsed.rows },
+    request,
+    { page, limit },
+  );
+  return {
+    ...pageMetadata(parsed, { page, limit }),
+    totalRows: totalMatching,
+    totalPages: paginate({ page, limit, totalItems: totalMatching }).totalPages,
+    appliedQuery: describeRequest(request),
+    rows: items,
+  };
+}
+
+function loadUnfilteredPage(parsed, { page, limit }) {
+  const { totalItems, totalPages, skip } = paginate({
+    page,
+    limit,
+    totalItems: parsed.rowCount,
+  });
+  const rows = parsed.rows
+    .slice(skip, skip + limit)
+    .map((values, offset) => ({
+      rowNumber: skip + offset + 1,
+      values,
+      missing: missingIndexes(values, parsed.columns),
+    }));
+  return {
+    ...pageMetadata(parsed, { page, limit }),
+    totalRows: totalItems,
+    totalPages,
+    rows,
+  };
+}
+
 /**
  * @param {object} record  Dataset record (Mongoose document or plain object) with
  *   _id, storedFileName, fileType, sheetName, limits, rowCount and columnCount.
@@ -75,49 +120,8 @@ export async function loadDatasetRows(
 ) {
   const parsed = await parseStoredDataset(record, { baseDir, logger });
 
-  // Day 8: search, filters and sort run over ALL parsed rows, then the page is cut.
-  if (isActiveRequest(request)) {
-    // Types saved at upload; datasets saved before type detection are re-inferred (D44).
-    const columns = record.columns?.length
-      ? resolveColumns(record.columns, parsed.rows)
-      : inferColumnTypes(parsed.columns, parsed.rows);
-    const { totalMatching, items } = queryRows(
-      { columns, rows: parsed.rows },
-      request,
-      { page, limit },
-    );
-    return {
-      sheetName: parsed.sheetName,
-      page,
-      limit,
-      totalRows: totalMatching,
-      totalPages: paginate({ page, limit, totalItems: totalMatching }).totalPages,
-      totalDatasetRows: parsed.rowCount,
-      appliedQuery: describeRequest(request),
-      rows: items,
-    };
-  }
-
-  const { totalItems, totalPages, skip } = paginate({
-    page,
-    limit,
-    totalItems: parsed.rowCount,
-  });
-  const rows = parsed.rows
-    .slice(skip, skip + limit) // a page past the end simply gives an empty list
-    .map((values, offset) => ({
-      rowNumber: skip + offset + 1,
-      values,
-      missing: missingIndexes(values, parsed.columns), // additive field (Day 8)
-    }));
-
-  return {
-    sheetName: parsed.sheetName,
-    page,
-    limit,
-    totalRows: totalItems,
-    totalPages,
-    totalDatasetRows: parsed.rowCount, // additive field (Day 8)
-    rows,
-  };
+  // Filtering is applied before pagination; ordinary requests preserve the original row order.
+  return isActiveRequest(request)
+    ? loadQueriedPage(record, parsed, { page, limit }, request)
+    : loadUnfilteredPage(parsed, { page, limit });
 }
