@@ -22,7 +22,7 @@ export default function DropZone({ onFiles, maxUploadMb, allowedExtensions }) {
   }
 
   function handleDrop(event) {
-    event.preventDefault();
+    event.preventDefault(); //allows dropping files onto the area
     setIsDragging(false);
     if (event.dataTransfer.files.length > 0)
       onFiles(Array.from(event.dataTransfer.files));
@@ -31,7 +31,7 @@ export default function DropZone({ onFiles, maxUploadMb, allowedExtensions }) {
   function handleInputChange(event) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = ""; // lets the same file be chosen again later
-    if (files.length > 0) onFiles(files);
+    if (files.length > 0) onFiles(files); 
   }
 
   return (

@@ -22,6 +22,8 @@ export default function UploadPage() {
     allowedExtensions: DEFAULT_EXTENSIONS,
   });
 
+
+  //after page rendered
   useEffect(() => {
     let active = true;
     getConfig()

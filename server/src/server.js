@@ -17,6 +17,7 @@ async function start() {
 
   const app = createApp();
 
+  //http requests
   const server = app.listen(config.port, () => {
     console.log(`DataLens API running on http://localhost:${config.port}`);
     console.log(

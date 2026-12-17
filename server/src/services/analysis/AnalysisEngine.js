@@ -1,5 +1,6 @@
 import { AnalysisStrategy } from "./strategies/AnalysisStrategy.js";
 
+//execute registered strategies
 // STRATEGY PATTERN: the context. It holds a list of strategies and runs each one on the
 // same data. It never looks inside a result, so it does not change when strategies are added.
 export class AnalysisEngine {

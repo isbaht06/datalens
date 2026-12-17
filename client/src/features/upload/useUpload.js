@@ -23,11 +23,11 @@ const REMOVE_FAILED_NOTICE =
 export function useUpload(limits) {
   const [state, setState] = useState(INITIAL);
   // Numbers each request, so the answer to an outdated one (after Reset or a new file) is ignored.
-  const latestRequest = useRef(0);
+  const latestRequest = useRef(0); //counter that is used to identify the newest request.
   const { file: savedFile, result: savedResult } = state;
 
   const reset = useCallback(() => {
-    latestRequest.current += 1;
+    latestRequest.current += 1; //invalidates any earlier request response.
     setState(INITIAL);
   }, []);
 

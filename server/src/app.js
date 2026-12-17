@@ -1,6 +1,6 @@
 import express from "express";
-import cors from "cors";
-import helmet from "helmet";
+import cors from "cors"; //controls which browser origins can read the API
+import helmet from "helmet"; //http secuirty headers
 import { config } from "./config/env.js";
 import { createApiRoutes } from "./routes/index.js";
 import { createActivityService } from "./services/activityService.js";

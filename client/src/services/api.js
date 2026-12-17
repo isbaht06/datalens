@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "axios"; //http lib
 
 // Base URL comes from client/.env (VITE_API_BASE_URL); the fallback matches the server default.
 const baseURL =

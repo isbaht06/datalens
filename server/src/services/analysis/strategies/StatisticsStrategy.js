@@ -72,7 +72,9 @@ function summarizeIdentifier(values) {
 
 function summarizeBoolean(values) {
   const trueCount = values.filter(
-    (cell) => cell === true || (typeof cell === "string" && TRUE_TEXT.test(cell.trim())),
+    (cell) =>
+      cell === true ||
+      (typeof cell === "string" && TRUE_TEXT.test(cell.trim())),
   ).length;
   return {
     kind: "boolean",
@@ -87,8 +89,10 @@ function summarizeDate(values) {
   for (const cell of values) {
     const time = parseIsoDate(cell);
     if (time === null) continue; // cannot happen for a "date" column (100% rule)
-    if (earliest === null || time < earliest.time) earliest = { time, text: asText(cell) };
-    if (latest === null || time > latest.time) latest = { time, text: asText(cell) };
+    if (earliest === null || time < earliest.time)
+      earliest = { time, text: asText(cell) };
+    if (latest === null || time > latest.time)
+      latest = { time, text: asText(cell) };
   }
   if (earliest === null) return { kind: "empty" };
   return {
@@ -100,6 +104,8 @@ function summarizeDate(values) {
   };
 }
 
+//mapping between a column type and the function responsible
+//for calculating its statistics.
 const SUMMARIZERS = {
   numeric: summarizeNumeric,
   identifier: summarizeIdentifier,
@@ -113,7 +119,10 @@ const SUMMARIZERS = {
 function summarizeColumn(column, cells) {
   const valid = cells.filter((cell) => !isMissingValue(cell));
   const missingCount = cells.length - valid.length;
-  const summarize = valid.length === 0 ? null : (SUMMARIZERS[column.type] ?? summarizeCategorical);
+  const summarize =
+    valid.length === 0
+      ? null
+      : (SUMMARIZERS[column.type] ?? summarizeCategorical);
   return {
     index: column.index,
     name: column.name,
@@ -122,7 +131,8 @@ function summarizeColumn(column, cells) {
     totalCount: cells.length,
     validCount: valid.length,
     missingCount,
-    missingPercent: cells.length === 0 ? 0 : (missingCount / cells.length) * 100,
+    missingPercent:
+      cells.length === 0 ? 0 : (missingCount / cells.length) * 100,
     details: summarize ? summarize(valid) : { kind: "empty" },
   };
 }
